@@ -1,5 +1,5 @@
 {
-  "fecha_chequeo": "2026-11-21T20:25:18.201053",
+  "fecha_chequeo": "2026-11-28T21:37:59.804111",
   "fuentes": {
     "INDEC_CALENDARIO": {
       "status_code": 200,
@@ -15,19 +15,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Sat, 21 Nov 2026 15:03:21 GMT",
+      "last_modified": "Sat, 28 Nov 2026 13:52:51 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sat, 21 Nov 2026 12:38:21 GMT",
+      "last_modified": "Sat, 28 Nov 2026 20:53:13 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Sat, 21 Nov 2026 20:07:35 GMT",
+      "last_modified": "Sat, 28 Nov 2026 21:37:59 GMT",
       "etag": "N/A",
       "ok": true
     }
