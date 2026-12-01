@@ -4,22 +4,22 @@
     "fuentes": [
       {
         "institucion": "INDEC",
-        "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, EPH, Tablas de Mortalidad Serie Análisis Demográfico)",
+        "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, Proyecciones AD N°39 2022-2040, EPH, Tablas de Mortalidad AD N°40)",
         "url": "https://www.indec.gob.ar"
       },
       {
         "institucion": "DEIS",
-        "descripcion": "Dirección de Estadísticas e Información de Salud - Ministerio de Salud de la Nación (Series de Natalidad, Mortalidad Infantil, Materna y Causas CIE-10)",
+        "descripcion": "Dirección de Estadísticas e Información de Salud - Ministerio de Salud de la Nación (Estadísticas Vitales 2024, TMI 2025 COFESA, Mortalidad Materna y Causas CIE-10)",
         "url": "https://www.argentina.gob.ar/salud/deis"
       },
       {
         "institucion": "DINIECE / Relevamiento Anual",
-        "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Cobertura, Trayectorias, Pruebas Aprender y Eficiencia Universitaria)",
+        "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Pruebas Aprender Secundaria 2024 y SPU)",
         "url": "https://www.argentina.gob.ar/educacion"
       },
       {
         "institucion": "ANSES / SIPA",
-        "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (Boletines Estadísticos de la Seguridad Social)",
+        "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS y Series SIPA vía datos.gob.ar)",
         "url": "https://www.anses.gob.ar"
       },
       {
@@ -28,9 +28,55 @@
         "url": "https://www.argentina.gob.ar/ssn"
       }
     ],
-    "version": "3.2.0",
+    "version": "3.3.0",
     "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
-    "actualizado": "Noviembre 2026",
+    "actualizado": "Diciembre 2026",
+    "ultima_actualizacion_iso": "2026-12-01T17:11:13.327380",
+    "ultima_actualizacion_legible": "01/12/2026 17:11",
+    "sync_fuentes": {
+      "esperanza_vida_bm": {
+        "fuente": "Banco Mundial / OMS (Indicadores WDI)",
+        "modo": "API en vivo",
+        "ultimo_periodo": "2024",
+        "detalle": "Esperanza de vida al nacer: 77.5 años (M 80.0 / V 75.0)",
+        "url": "https://api.worldbank.org"
+      },
+      "indec_proyecciones": {
+        "fuente": "INDEC - Censo 2022 & Análisis Demográfico N° 39",
+        "modo": "Base oficial vigente",
+        "ultimo_periodo": "2022-2040 (Est. 2026: 46,47M)",
+        "detalle": "Proyecciones oficiales por sexo y edad 2022-2040 publicadas en Oct 2025",
+        "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-84"
+      },
+      "deis_vitales": {
+        "fuente": "DEIS - Estadísticas Vitales (API datos.gob.ar + Anuario 2024 / COFESA 2025)",
+        "modo": "API en vivo",
+        "ultimo_periodo": "TMI 2025 (8.0‰) • Anuario 2024",
+        "detalle": "Nacidos vivos 2025 prelim.: 401.245 | Defunciones 2024: 376.405 | Serie API TMI hasta 2024",
+        "url": "https://www.argentina.gob.ar/salud/deis"
+      },
+      "educacion_ra_aprender": {
+        "fuente": "Secretaría de Educación - Relevamiento Anual & Aprender",
+        "modo": "Base oficial vigente",
+        "ultimo_periodo": "RA 2025 • Aprender Sec. 2024",
+        "detalle": "Matrícula obligatoria 2025: 11.132.278 alumnos (-217.583 i.a.) | Aprender 2024",
+        "url": "https://www.argentina.gob.ar/educacion"
+      },
+      "indec_eph": {
+        "fuente": "INDEC - Encuesta Permanente de Hogares (API datos.gob.ar)",
+        "modo": "API en vivo",
+        "ultimo_periodo": "2026-T2",
+        "detalle": "Actividad 48.9% | Empleo 45.0% | Desocupación 7.9% | Informalidad asal. 37.9%",
+        "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58"
+      },
+      "sipa_prevision": {
+        "fuente": "ANSES / BESS / SIPA (API datos.gob.ar)",
+        "modo": "API en vivo",
+        "ultimo_periodo": "Trab. Reg. 2026-07 • BESS 2025",
+        "detalle": "Registrados totales: 12.725.996 | Beneficios SIPA: 7.278.676 | Soporte: 1.41",
+        "url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/bess"
+      }
+    },
     "acceso": "Libre, público y gratuito"
   },
   "mortalidad": {
@@ -24821,6 +24867,13 @@
         "varones_e0": 73.1,
         "mujeres_e0": 79.9,
         "total_e65": 17.5
+      },
+      {
+        "periodo": "2024 (BM/OMS)",
+        "total_e0": 77.5,
+        "varones_e0": 75.0,
+        "mujeres_e0": 80.0,
+        "total_e65": 17.8
       }
     ],
     "provincias_ex": [
@@ -26354,693 +26407,866 @@
       },
       "2025": {
         "anio": 2025,
-        "tipo": "Proyección Oficial INDEC",
-        "poblacion_total": 47050000,
+        "tipo": "Proyección Oficial INDEC (AD N°39)",
+        "poblacion_total": 46387098,
         "edad_mediana": 33.2,
-        "indice_envejecimiento": 58.6,
+        "indice_envejecimiento": 58.8,
         "relacion_dependencia": 50.9,
-        "tgf": 1.38,
+        "tgf": 1.33,
         "piramide": [
           {
             "grupo": "0-4",
-            "varones": 1458550,
-            "mujeres": 1411500,
-            "total": 2870050,
-            "pct_varones": 3.1,
-            "pct_mujeres": 3.0,
-            "pct_total": 6.1
+            "varones": 1386974,
+            "mujeres": 1326671,
+            "total": 2713645,
+            "pct_varones": 2.99,
+            "pct_mujeres": 2.86,
+            "pct_total": 5.85
           },
           {
             "grupo": "5-9",
-            "varones": 1552650,
-            "mujeres": 1505600,
-            "total": 3058250,
-            "pct_varones": 3.3,
-            "pct_mujeres": 3.2,
-            "pct_total": 6.5
+            "varones": 1600355,
+            "mujeres": 1535413,
+            "total": 3135768,
+            "pct_varones": 3.45,
+            "pct_mujeres": 3.31,
+            "pct_total": 6.76
           },
           {
             "grupo": "10-14",
-            "varones": 1693800,
-            "mujeres": 1646750,
-            "total": 3340550,
-            "pct_varones": 3.6,
-            "pct_mujeres": 3.5,
-            "pct_total": 7.1
+            "varones": 1781265,
+            "mujeres": 1707045,
+            "total": 3488310,
+            "pct_varones": 3.84,
+            "pct_mujeres": 3.68,
+            "pct_total": 7.52
           },
           {
             "grupo": "15-19",
-            "varones": 1787900,
-            "mujeres": 1740850,
-            "total": 3528750,
-            "pct_varones": 3.8,
-            "pct_mujeres": 3.7,
-            "pct_total": 7.5
+            "varones": 1827652,
+            "mujeres": 1762710,
+            "total": 3590362,
+            "pct_varones": 3.94,
+            "pct_mujeres": 3.8,
+            "pct_total": 7.74
           },
           {
             "grupo": "20-24",
-            "varones": 1787900,
-            "mujeres": 1740850,
-            "total": 3528750,
-            "pct_varones": 3.8,
-            "pct_mujeres": 3.7,
-            "pct_total": 7.5
+            "varones": 1827652,
+            "mujeres": 1776626,
+            "total": 3604278,
+            "pct_varones": 3.94,
+            "pct_mujeres": 3.83,
+            "pct_total": 7.77
           },
           {
             "grupo": "25-29",
-            "varones": 1740850,
-            "mujeres": 1740850,
-            "total": 3481700,
-            "pct_varones": 3.7,
-            "pct_mujeres": 3.7,
-            "pct_total": 7.4
+            "varones": 1781265,
+            "mujeres": 1753432,
+            "total": 3534697,
+            "pct_varones": 3.84,
+            "pct_mujeres": 3.78,
+            "pct_total": 7.62
           },
           {
             "grupo": "30-34",
-            "varones": 1693800,
-            "mujeres": 1740850,
-            "total": 3434650,
-            "pct_varones": 3.6,
-            "pct_mujeres": 3.7,
-            "pct_total": 7.3
+            "varones": 1716323,
+            "mujeres": 1720961,
+            "total": 3437284,
+            "pct_varones": 3.7,
+            "pct_mujeres": 3.71,
+            "pct_total": 7.41
           },
           {
             "grupo": "35-39",
-            "varones": 1646750,
-            "mujeres": 1693800,
-            "total": 3340550,
-            "pct_varones": 3.5,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.1
+            "varones": 1651381,
+            "mujeres": 1679213,
+            "total": 3330594,
+            "pct_varones": 3.56,
+            "pct_mujeres": 3.62,
+            "pct_total": 7.18
           },
           {
             "grupo": "40-44",
-            "varones": 1599700,
-            "mujeres": 1693800,
-            "total": 3293500,
-            "pct_varones": 3.4,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.0
+            "varones": 1604994,
+            "mujeres": 1651381,
+            "total": 3256375,
+            "pct_varones": 3.46,
+            "pct_mujeres": 3.56,
+            "pct_total": 7.02
           },
           {
             "grupo": "45-49",
-            "varones": 1505600,
-            "mujeres": 1599700,
-            "total": 3105300,
-            "pct_varones": 3.2,
-            "pct_mujeres": 3.4,
-            "pct_total": 6.6
+            "varones": 1540052,
+            "mujeres": 1604994,
+            "total": 3145046,
+            "pct_varones": 3.32,
+            "pct_mujeres": 3.46,
+            "pct_total": 6.78
           },
           {
             "grupo": "50-54",
-            "varones": 1317400,
-            "mujeres": 1411500,
-            "total": 2728900,
-            "pct_varones": 2.8,
-            "pct_mujeres": 3.0,
-            "pct_total": 5.8
+            "varones": 1340587,
+            "mujeres": 1428723,
+            "total": 2769310,
+            "pct_varones": 2.89,
+            "pct_mujeres": 3.08,
+            "pct_total": 5.97
           },
           {
             "grupo": "55-59",
-            "varones": 1129200,
-            "mujeres": 1270350,
-            "total": 2399550,
-            "pct_varones": 2.4,
+            "varones": 1141123,
+            "mujeres": 1252452,
+            "total": 2393575,
+            "pct_varones": 2.46,
             "pct_mujeres": 2.7,
-            "pct_total": 5.1
+            "pct_total": 5.16
           },
           {
             "grupo": "60-64",
-            "varones": 988050,
-            "mujeres": 1129200,
-            "total": 2117250,
-            "pct_varones": 2.1,
-            "pct_mujeres": 2.4,
-            "pct_total": 4.5
+            "varones": 988045,
+            "mujeres": 1127206,
+            "total": 2115251,
+            "pct_varones": 2.13,
+            "pct_mujeres": 2.43,
+            "pct_total": 4.56
           },
           {
             "grupo": "65-69",
-            "varones": 846900,
-            "mujeres": 1035100,
-            "total": 1882000,
-            "pct_varones": 1.8,
-            "pct_mujeres": 2.2,
+            "varones": 844245,
+            "mujeres": 1011239,
+            "total": 1855484,
+            "pct_varones": 1.82,
+            "pct_mujeres": 2.18,
             "pct_total": 4.0
           },
           {
             "grupo": "70-74",
-            "varones": 658700,
-            "mujeres": 846900,
-            "total": 1505600,
-            "pct_varones": 1.4,
-            "pct_mujeres": 1.8,
-            "pct_total": 3.2
+            "varones": 672613,
+            "mujeres": 848884,
+            "total": 1521497,
+            "pct_varones": 1.45,
+            "pct_mujeres": 1.83,
+            "pct_total": 3.28
           },
           {
             "grupo": "75-79",
-            "varones": 470500,
-            "mujeres": 658700,
-            "total": 1129200,
+            "varones": 463871,
+            "mujeres": 658697,
+            "total": 1122568,
             "pct_varones": 1.0,
-            "pct_mujeres": 1.4,
-            "pct_total": 2.4
+            "pct_mujeres": 1.42,
+            "pct_total": 2.42
           },
           {
             "grupo": "80-84",
-            "varones": 282300,
-            "mujeres": 470500,
-            "total": 752800,
-            "pct_varones": 0.6,
-            "pct_mujeres": 1.0,
-            "pct_total": 1.6
+            "varones": 264406,
+            "mujeres": 454594,
+            "total": 719000,
+            "pct_varones": 0.57,
+            "pct_mujeres": 0.98,
+            "pct_total": 1.55
           },
           {
             "grupo": "85+",
-            "varones": 188200,
-            "mujeres": 376400,
-            "total": 564600,
-            "pct_varones": 0.4,
-            "pct_mujeres": 0.8,
-            "pct_total": 1.2
+            "varones": 199465,
+            "mujeres": 454594,
+            "total": 654059,
+            "pct_varones": 0.43,
+            "pct_mujeres": 0.98,
+            "pct_total": 1.41
+          }
+        ]
+      },
+      "2026": {
+        "anio": 2026,
+        "tipo": "Estimación Oficial INDEC (AD N°39)",
+        "poblacion_total": 46466688,
+        "edad_mediana": 33.6,
+        "indice_envejecimiento": 61.0,
+        "relacion_dependencia": 50.7,
+        "tgf": 1.32,
+        "piramide": [
+          {
+            "grupo": "0-4",
+            "varones": 1333594,
+            "mujeres": 1273187,
+            "total": 2606781,
+            "pct_varones": 2.87,
+            "pct_mujeres": 2.74,
+            "pct_total": 5.61
+          },
+          {
+            "grupo": "5-9",
+            "varones": 1556634,
+            "mujeres": 1491581,
+            "total": 3048215,
+            "pct_varones": 3.35,
+            "pct_mujeres": 3.21,
+            "pct_total": 6.56
+          },
+          {
+            "grupo": "10-14",
+            "varones": 1756441,
+            "mujeres": 1682094,
+            "total": 3438535,
+            "pct_varones": 3.78,
+            "pct_mujeres": 3.62,
+            "pct_total": 7.4
+          },
+          {
+            "grupo": "15-19",
+            "varones": 1816848,
+            "mujeres": 1751794,
+            "total": 3568642,
+            "pct_varones": 3.91,
+            "pct_mujeres": 3.77,
+            "pct_total": 7.68
+          },
+          {
+            "grupo": "20-24",
+            "varones": 1826141,
+            "mujeres": 1770381,
+            "total": 3596522,
+            "pct_varones": 3.93,
+            "pct_mujeres": 3.81,
+            "pct_total": 7.74
+          },
+          {
+            "grupo": "25-29",
+            "varones": 1788967,
+            "mujeres": 1756441,
+            "total": 3545408,
+            "pct_varones": 3.85,
+            "pct_mujeres": 3.78,
+            "pct_total": 7.63
+          },
+          {
+            "grupo": "30-34",
+            "varones": 1723914,
+            "mujeres": 1723914,
+            "total": 3447828,
+            "pct_varones": 3.71,
+            "pct_mujeres": 3.71,
+            "pct_total": 7.42
+          },
+          {
+            "grupo": "35-39",
+            "varones": 1663507,
+            "mujeres": 1686741,
+            "total": 3350248,
+            "pct_varones": 3.58,
+            "pct_mujeres": 3.63,
+            "pct_total": 7.21
+          },
+          {
+            "grupo": "40-44",
+            "varones": 1612394,
+            "mujeres": 1654214,
+            "total": 3266608,
+            "pct_varones": 3.47,
+            "pct_mujeres": 3.56,
+            "pct_total": 7.03
+          },
+          {
+            "grupo": "45-49",
+            "varones": 1556634,
+            "mujeres": 1617041,
+            "total": 3173675,
+            "pct_varones": 3.35,
+            "pct_mujeres": 3.48,
+            "pct_total": 6.83
+          },
+          {
+            "grupo": "50-54",
+            "varones": 1370767,
+            "mujeres": 1459054,
+            "total": 2829821,
+            "pct_varones": 2.95,
+            "pct_mujeres": 3.14,
+            "pct_total": 6.09
+          },
+          {
+            "grupo": "55-59",
+            "varones": 1161667,
+            "mujeres": 1273187,
+            "total": 2434854,
+            "pct_varones": 2.5,
+            "pct_mujeres": 2.74,
+            "pct_total": 5.24
+          },
+          {
+            "grupo": "60-64",
+            "varones": 1003680,
+            "mujeres": 1143081,
+            "total": 2146761,
+            "pct_varones": 2.16,
+            "pct_mujeres": 2.46,
+            "pct_total": 4.62
+          },
+          {
+            "grupo": "65-69",
+            "varones": 859634,
+            "mujeres": 1026914,
+            "total": 1886548,
+            "pct_varones": 1.85,
+            "pct_mujeres": 2.21,
+            "pct_total": 4.06
+          },
+          {
+            "grupo": "70-74",
+            "varones": 687707,
+            "mujeres": 864280,
+            "total": 1551987,
+            "pct_varones": 1.48,
+            "pct_mujeres": 1.86,
+            "pct_total": 3.34
+          },
+          {
+            "grupo": "75-79",
+            "varones": 478607,
+            "mujeres": 673767,
+            "total": 1152374,
+            "pct_varones": 1.03,
+            "pct_mujeres": 1.45,
+            "pct_total": 2.48
+          },
+          {
+            "grupo": "80-84",
+            "varones": 278800,
+            "mujeres": 469314,
+            "total": 748114,
+            "pct_varones": 0.6,
+            "pct_mujeres": 1.01,
+            "pct_total": 1.61
+          },
+          {
+            "grupo": "85+",
+            "varones": 209100,
+            "mujeres": 464667,
+            "total": 673767,
+            "pct_varones": 0.45,
+            "pct_mujeres": 1.0,
+            "pct_total": 1.45
           }
         ]
       },
       "2030": {
         "anio": 2030,
-        "tipo": "Proyección Oficial INDEC",
-        "poblacion_total": 48600000,
-        "edad_mediana": 34.9,
-        "indice_envejecimiento": 69.2,
-        "relacion_dependencia": 51.5,
-        "tgf": 1.4,
+        "tipo": "Proyección Oficial INDEC (AD N°39)",
+        "poblacion_total": 46744389,
+        "edad_mediana": 35.5,
+        "indice_envejecimiento": 73.5,
+        "relacion_dependencia": 49.8,
+        "tgf": 1.33,
         "piramide": [
           {
             "grupo": "0-4",
-            "varones": 1360800,
-            "mujeres": 1312200,
-            "total": 2673000,
-            "pct_varones": 2.8,
-            "pct_mujeres": 2.7,
-            "pct_total": 5.5
+            "varones": 1201331,
+            "mujeres": 1145238,
+            "total": 2346569,
+            "pct_varones": 2.57,
+            "pct_mujeres": 2.45,
+            "pct_total": 5.02
           },
           {
             "grupo": "5-9",
-            "varones": 1458000,
-            "mujeres": 1409400,
-            "total": 2867400,
-            "pct_varones": 3.0,
-            "pct_mujeres": 2.9,
-            "pct_total": 5.9
+            "varones": 1341564,
+            "mujeres": 1280796,
+            "total": 2622360,
+            "pct_varones": 2.87,
+            "pct_mujeres": 2.74,
+            "pct_total": 5.61
           },
           {
             "grupo": "10-14",
-            "varones": 1555200,
-            "mujeres": 1506600,
-            "total": 3061800,
-            "pct_varones": 3.2,
-            "pct_mujeres": 3.1,
-            "pct_total": 6.3
+            "varones": 1584635,
+            "mujeres": 1519193,
+            "total": 3103828,
+            "pct_varones": 3.39,
+            "pct_mujeres": 3.25,
+            "pct_total": 6.64
           },
           {
             "grupo": "15-19",
-            "varones": 1701000,
-            "mujeres": 1652400,
-            "total": 3353400,
-            "pct_varones": 3.5,
-            "pct_mujeres": 3.4,
-            "pct_total": 6.9
+            "varones": 1743566,
+            "mujeres": 1678124,
+            "total": 3421690,
+            "pct_varones": 3.73,
+            "pct_mujeres": 3.59,
+            "pct_total": 7.32
           },
           {
             "grupo": "20-24",
-            "varones": 1798200,
-            "mujeres": 1749600,
-            "total": 3547800,
-            "pct_varones": 3.7,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.3
+            "varones": 1809008,
+            "mujeres": 1752915,
+            "total": 3561923,
+            "pct_varones": 3.87,
+            "pct_mujeres": 3.75,
+            "pct_total": 7.62
           },
           {
             "grupo": "25-29",
-            "varones": 1798200,
-            "mujeres": 1798200,
-            "total": 3596400,
-            "pct_varones": 3.7,
-            "pct_mujeres": 3.7,
-            "pct_total": 7.4
+            "varones": 1827706,
+            "mujeres": 1762263,
+            "total": 3589969,
+            "pct_varones": 3.91,
+            "pct_mujeres": 3.77,
+            "pct_total": 7.68
           },
           {
             "grupo": "30-34",
-            "varones": 1749600,
-            "mujeres": 1798200,
-            "total": 3547800,
-            "pct_varones": 3.6,
-            "pct_mujeres": 3.7,
-            "pct_total": 7.3
+            "varones": 1752915,
+            "mujeres": 1743566,
+            "total": 3496481,
+            "pct_varones": 3.75,
+            "pct_mujeres": 3.73,
+            "pct_total": 7.48
           },
           {
             "grupo": "35-39",
-            "varones": 1701000,
-            "mujeres": 1749600,
-            "total": 3450600,
-            "pct_varones": 3.5,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.1
+            "varones": 1696821,
+            "mujeres": 1710845,
+            "total": 3407666,
+            "pct_varones": 3.63,
+            "pct_mujeres": 3.66,
+            "pct_total": 7.29
           },
           {
             "grupo": "40-44",
-            "varones": 1652400,
-            "mujeres": 1749600,
-            "total": 3402000,
-            "pct_varones": 3.4,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.0
+            "varones": 1636054,
+            "mujeres": 1673449,
+            "total": 3309503,
+            "pct_varones": 3.5,
+            "pct_mujeres": 3.58,
+            "pct_total": 7.08
           },
           {
             "grupo": "45-49",
-            "varones": 1603800,
-            "mujeres": 1701000,
-            "total": 3304800,
-            "pct_varones": 3.3,
-            "pct_mujeres": 3.5,
-            "pct_total": 6.8
+            "varones": 1589309,
+            "mujeres": 1640728,
+            "total": 3230037,
+            "pct_varones": 3.4,
+            "pct_mujeres": 3.51,
+            "pct_total": 6.91
           },
           {
             "grupo": "50-54",
-            "varones": 1458000,
-            "mujeres": 1603800,
-            "total": 3061800,
-            "pct_varones": 3.0,
-            "pct_mujeres": 3.3,
-            "pct_total": 6.3
+            "varones": 1495820,
+            "mujeres": 1570611,
+            "total": 3066431,
+            "pct_varones": 3.2,
+            "pct_mujeres": 3.36,
+            "pct_total": 6.56
           },
           {
             "grupo": "55-59",
-            "varones": 1263600,
-            "mujeres": 1409400,
-            "total": 2673000,
-            "pct_varones": 2.6,
-            "pct_mujeres": 2.9,
-            "pct_total": 5.5
+            "varones": 1285471,
+            "mujeres": 1383634,
+            "total": 2669105,
+            "pct_varones": 2.75,
+            "pct_mujeres": 2.96,
+            "pct_total": 5.71
           },
           {
             "grupo": "60-64",
-            "varones": 1069200,
-            "mujeres": 1263600,
-            "total": 2332800,
-            "pct_varones": 2.2,
-            "pct_mujeres": 2.6,
-            "pct_total": 4.8
+            "varones": 1079795,
+            "mujeres": 1210680,
+            "total": 2290475,
+            "pct_varones": 2.31,
+            "pct_mujeres": 2.59,
+            "pct_total": 4.9
           },
           {
             "grupo": "65-69",
-            "varones": 923400,
-            "mujeres": 1117800,
-            "total": 2041200,
-            "pct_varones": 1.9,
-            "pct_mujeres": 2.3,
-            "pct_total": 4.2
+            "varones": 920864,
+            "mujeres": 1079795,
+            "total": 2000659,
+            "pct_varones": 1.97,
+            "pct_mujeres": 2.31,
+            "pct_total": 4.28
           },
           {
             "grupo": "70-74",
-            "varones": 777600,
-            "mujeres": 972000,
-            "total": 1749600,
-            "pct_varones": 1.6,
+            "varones": 757259,
+            "mujeres": 934888,
+            "total": 1692147,
+            "pct_varones": 1.62,
             "pct_mujeres": 2.0,
-            "pct_total": 3.6
+            "pct_total": 3.62
           },
           {
             "grupo": "75-79",
-            "varones": 583200,
-            "mujeres": 777600,
-            "total": 1360800,
-            "pct_varones": 1.2,
+            "varones": 546909,
+            "mujeres": 747910,
+            "total": 1294819,
+            "pct_varones": 1.17,
             "pct_mujeres": 1.6,
-            "pct_total": 2.8
+            "pct_total": 2.77
           },
           {
             "grupo": "80-84",
-            "varones": 388800,
-            "mujeres": 583200,
-            "total": 972000,
-            "pct_varones": 0.8,
-            "pct_mujeres": 1.2,
-            "pct_total": 2.0
+            "varones": 336560,
+            "mujeres": 542235,
+            "total": 878795,
+            "pct_varones": 0.72,
+            "pct_mujeres": 1.16,
+            "pct_total": 1.88
           },
           {
             "grupo": "85+",
-            "varones": 243000,
-            "mujeres": 486000,
-            "total": 729000,
-            "pct_varones": 0.5,
-            "pct_mujeres": 1.0,
-            "pct_total": 1.5
+            "varones": 238396,
+            "mujeres": 523537,
+            "total": 761933,
+            "pct_varones": 0.51,
+            "pct_mujeres": 1.12,
+            "pct_total": 1.63
           }
         ]
       },
       "2035": {
         "anio": 2035,
-        "tipo": "Proyección Oficial INDEC",
-        "poblacion_total": 49950000,
-        "edad_mediana": 36.4,
-        "indice_envejecimiento": 82.5,
-        "relacion_dependencia": 53.1,
-        "tgf": 1.42,
+        "tipo": "Proyección Oficial INDEC (AD N°39)",
+        "poblacion_total": 47118716,
+        "edad_mediana": 37.6,
+        "indice_envejecimiento": 92.8,
+        "relacion_dependencia": 47.5,
+        "tgf": 1.34,
         "piramide": [
           {
             "grupo": "0-4",
-            "varones": 1298700,
-            "mujeres": 1248750,
-            "total": 2547450,
-            "pct_varones": 2.6,
-            "pct_mujeres": 2.5,
-            "pct_total": 5.1
+            "varones": 1144985,
+            "mujeres": 1088442,
+            "total": 2233427,
+            "pct_varones": 2.43,
+            "pct_mujeres": 2.31,
+            "pct_total": 4.74
           },
           {
             "grupo": "5-9",
-            "varones": 1348650,
-            "mujeres": 1298700,
-            "total": 2647350,
-            "pct_varones": 2.7,
-            "pct_mujeres": 2.6,
-            "pct_total": 5.3
+            "varones": 1201527,
+            "mujeres": 1144985,
+            "total": 2346512,
+            "pct_varones": 2.55,
+            "pct_mujeres": 2.43,
+            "pct_total": 4.98
           },
           {
             "grupo": "10-14",
-            "varones": 1448550,
-            "mujeres": 1398600,
-            "total": 2847150,
-            "pct_varones": 2.9,
-            "pct_mujeres": 2.8,
-            "pct_total": 5.7
+            "varones": 1361731,
+            "mujeres": 1300477,
+            "total": 2662208,
+            "pct_varones": 2.89,
+            "pct_mujeres": 2.76,
+            "pct_total": 5.65
           },
           {
             "grupo": "15-19",
-            "varones": 1548450,
-            "mujeres": 1498500,
-            "total": 3046950,
-            "pct_varones": 3.1,
-            "pct_mujeres": 3.0,
-            "pct_total": 6.1
+            "varones": 1587901,
+            "mujeres": 1526646,
+            "total": 3114547,
+            "pct_varones": 3.37,
+            "pct_mujeres": 3.24,
+            "pct_total": 6.61
           },
           {
             "grupo": "20-24",
-            "varones": 1698300,
-            "mujeres": 1648350,
-            "total": 3346650,
-            "pct_varones": 3.4,
-            "pct_mujeres": 3.3,
-            "pct_total": 6.7
+            "varones": 1762240,
+            "mujeres": 1696274,
+            "total": 3458514,
+            "pct_varones": 3.74,
+            "pct_mujeres": 3.6,
+            "pct_total": 7.34
           },
           {
             "grupo": "25-29",
-            "varones": 1798200,
-            "mujeres": 1748250,
-            "total": 3546450,
-            "pct_varones": 3.6,
-            "pct_mujeres": 3.5,
-            "pct_total": 7.1
+            "varones": 1818782,
+            "mujeres": 1771664,
+            "total": 3590446,
+            "pct_varones": 3.86,
+            "pct_mujeres": 3.76,
+            "pct_total": 7.62
           },
           {
             "grupo": "30-34",
-            "varones": 1798200,
-            "mujeres": 1798200,
-            "total": 3596400,
-            "pct_varones": 3.6,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.2
+            "varones": 1799935,
+            "mujeres": 1776376,
+            "total": 3576311,
+            "pct_varones": 3.82,
+            "pct_mujeres": 3.77,
+            "pct_total": 7.59
           },
           {
             "grupo": "35-39",
-            "varones": 1748250,
-            "mujeres": 1798200,
-            "total": 3546450,
-            "pct_varones": 3.5,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.1
+            "varones": 1743392,
+            "mujeres": 1748104,
+            "total": 3491496,
+            "pct_varones": 3.7,
+            "pct_mujeres": 3.71,
+            "pct_total": 7.41
           },
           {
             "grupo": "40-44",
-            "varones": 1698300,
-            "mujeres": 1798200,
-            "total": 3496500,
-            "pct_varones": 3.4,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.0
+            "varones": 1677426,
+            "mujeres": 1705698,
+            "total": 3383124,
+            "pct_varones": 3.56,
+            "pct_mujeres": 3.62,
+            "pct_total": 7.18
           },
           {
             "grupo": "45-49",
-            "varones": 1648350,
-            "mujeres": 1748250,
-            "total": 3396600,
-            "pct_varones": 3.3,
-            "pct_mujeres": 3.5,
-            "pct_total": 6.8
+            "varones": 1620884,
+            "mujeres": 1663291,
+            "total": 3284175,
+            "pct_varones": 3.44,
+            "pct_mujeres": 3.53,
+            "pct_total": 6.97
           },
           {
             "grupo": "50-54",
-            "varones": 1548450,
-            "mujeres": 1698300,
-            "total": 3246750,
-            "pct_varones": 3.1,
-            "pct_mujeres": 3.4,
-            "pct_total": 6.5
+            "varones": 1564341,
+            "mujeres": 1625596,
+            "total": 3189937,
+            "pct_varones": 3.32,
+            "pct_mujeres": 3.45,
+            "pct_total": 6.77
           },
           {
             "grupo": "55-59",
-            "varones": 1398600,
-            "mujeres": 1548450,
-            "total": 2947050,
-            "pct_varones": 2.8,
-            "pct_mujeres": 3.1,
-            "pct_total": 5.9
+            "varones": 1446545,
+            "mujeres": 1536070,
+            "total": 2982615,
+            "pct_varones": 3.07,
+            "pct_mujeres": 3.26,
+            "pct_total": 6.33
           },
           {
             "grupo": "60-64",
-            "varones": 1198800,
-            "mujeres": 1398600,
-            "total": 2597400,
-            "pct_varones": 2.4,
-            "pct_mujeres": 2.8,
-            "pct_total": 5.2
+            "varones": 1215663,
+            "mujeres": 1333460,
+            "total": 2549123,
+            "pct_varones": 2.58,
+            "pct_mujeres": 2.83,
+            "pct_total": 5.41
           },
           {
             "grupo": "65-69",
-            "varones": 999000,
-            "mujeres": 1248750,
-            "total": 2247750,
-            "pct_varones": 2.0,
-            "pct_mujeres": 2.5,
-            "pct_total": 4.5
+            "varones": 989493,
+            "mujeres": 1154409,
+            "total": 2143902,
+            "pct_varones": 2.1,
+            "pct_mujeres": 2.45,
+            "pct_total": 4.55
           },
           {
             "grupo": "70-74",
-            "varones": 849150,
-            "mujeres": 1048950,
-            "total": 1898100,
-            "pct_varones": 1.7,
+            "varones": 805730,
+            "mujeres": 989493,
+            "total": 1795223,
+            "pct_varones": 1.71,
             "pct_mujeres": 2.1,
-            "pct_total": 3.8
+            "pct_total": 3.81
           },
           {
             "grupo": "75-79",
-            "varones": 649350,
-            "mujeres": 899100,
-            "total": 1548450,
-            "pct_varones": 1.3,
-            "pct_mujeres": 1.8,
-            "pct_total": 3.1
+            "varones": 617255,
+            "mujeres": 815154,
+            "total": 1432409,
+            "pct_varones": 1.31,
+            "pct_mujeres": 1.73,
+            "pct_total": 3.04
           },
           {
             "grupo": "80-84",
-            "varones": 449550,
-            "mujeres": 699300,
-            "total": 1148850,
-            "pct_varones": 0.9,
-            "pct_mujeres": 1.4,
-            "pct_total": 2.3
+            "varones": 391085,
+            "mujeres": 612543,
+            "total": 1003628,
+            "pct_varones": 0.83,
+            "pct_mujeres": 1.3,
+            "pct_total": 2.13
           },
           {
             "grupo": "85+",
-            "varones": 299700,
-            "mujeres": 599400,
-            "total": 899100,
-            "pct_varones": 0.6,
-            "pct_mujeres": 1.2,
-            "pct_total": 1.8
+            "varones": 278000,
+            "mujeres": 603120,
+            "total": 881120,
+            "pct_varones": 0.59,
+            "pct_mujeres": 1.28,
+            "pct_total": 1.87
           }
         ]
       },
       "2040": {
         "anio": 2040,
-        "tipo": "Proyección Oficial INDEC",
-        "poblacion_total": 51100000,
-        "edad_mediana": 37.8,
-        "indice_envejecimiento": 98.4,
-        "relacion_dependencia": 55.6,
-        "tgf": 1.45,
+        "tipo": "Proyección Oficial INDEC (AD N°39)",
+        "poblacion_total": 47514116,
+        "edad_mediana": 39.5,
+        "indice_envejecimiento": 114.7,
+        "relacion_dependencia": 44.3,
+        "tgf": 1.35,
         "piramide": [
           {
             "grupo": "0-4",
-            "varones": 1226400,
-            "mujeres": 1175300,
-            "total": 2401700,
+            "varones": 1140339,
+            "mujeres": 1078570,
+            "total": 2218909,
             "pct_varones": 2.4,
-            "pct_mujeres": 2.3,
-            "pct_total": 4.7
+            "pct_mujeres": 2.27,
+            "pct_total": 4.67
           },
           {
             "grupo": "5-9",
-            "varones": 1277500,
-            "mujeres": 1226400,
-            "total": 2503900,
-            "pct_varones": 2.5,
-            "pct_mujeres": 2.4,
-            "pct_total": 4.9
+            "varones": 1159344,
+            "mujeres": 1102327,
+            "total": 2261671,
+            "pct_varones": 2.44,
+            "pct_mujeres": 2.32,
+            "pct_total": 4.76
           },
           {
             "grupo": "10-14",
-            "varones": 1328600,
-            "mujeres": 1277500,
-            "total": 2606100,
-            "pct_varones": 2.6,
-            "pct_mujeres": 2.5,
-            "pct_total": 5.1
+            "varones": 1206859,
+            "mujeres": 1159344,
+            "total": 2366203,
+            "pct_varones": 2.54,
+            "pct_mujeres": 2.44,
+            "pct_total": 4.98
           },
           {
             "grupo": "15-19",
-            "varones": 1430800,
-            "mujeres": 1379700,
-            "total": 2810500,
-            "pct_varones": 2.8,
-            "pct_mujeres": 2.7,
-            "pct_total": 5.5
+            "varones": 1377909,
+            "mujeres": 1316141,
+            "total": 2694050,
+            "pct_varones": 2.9,
+            "pct_mujeres": 2.77,
+            "pct_total": 5.67
           },
           {
             "grupo": "20-24",
-            "varones": 1533000,
-            "mujeres": 1481900,
-            "total": 3014900,
-            "pct_varones": 3.0,
-            "pct_mujeres": 2.9,
-            "pct_total": 5.9
+            "varones": 1615480,
+            "mujeres": 1548960,
+            "total": 3164440,
+            "pct_varones": 3.4,
+            "pct_mujeres": 3.26,
+            "pct_total": 6.66
           },
           {
             "grupo": "25-29",
-            "varones": 1686300,
-            "mujeres": 1635200,
-            "total": 3321500,
-            "pct_varones": 3.3,
-            "pct_mujeres": 3.2,
-            "pct_total": 6.5
+            "varones": 1796034,
+            "mujeres": 1724762,
+            "total": 3520796,
+            "pct_varones": 3.78,
+            "pct_mujeres": 3.63,
+            "pct_total": 7.41
           },
           {
             "grupo": "30-34",
-            "varones": 1788500,
-            "mujeres": 1788500,
-            "total": 3577000,
-            "pct_varones": 3.5,
-            "pct_mujeres": 3.5,
-            "pct_total": 7.0
+            "varones": 1838796,
+            "mujeres": 1800785,
+            "total": 3639581,
+            "pct_varones": 3.87,
+            "pct_mujeres": 3.79,
+            "pct_total": 7.66
           },
           {
             "grupo": "35-39",
-            "varones": 1788500,
-            "mujeres": 1839600,
-            "total": 3628100,
-            "pct_varones": 3.5,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.1
+            "varones": 1810288,
+            "mujeres": 1796034,
+            "total": 3606322,
+            "pct_varones": 3.81,
+            "pct_mujeres": 3.78,
+            "pct_total": 7.59
           },
           {
             "grupo": "40-44",
-            "varones": 1737400,
-            "mujeres": 1839600,
-            "total": 3577000,
-            "pct_varones": 3.4,
-            "pct_mujeres": 3.6,
-            "pct_total": 7.0
+            "varones": 1748519,
+            "mujeres": 1758022,
+            "total": 3506541,
+            "pct_varones": 3.68,
+            "pct_mujeres": 3.7,
+            "pct_total": 7.38
           },
           {
             "grupo": "45-49",
-            "varones": 1686300,
-            "mujeres": 1788500,
-            "total": 3474800,
-            "pct_varones": 3.3,
-            "pct_mujeres": 3.5,
-            "pct_total": 6.8
+            "varones": 1686751,
+            "mujeres": 1715260,
+            "total": 3402011,
+            "pct_varones": 3.55,
+            "pct_mujeres": 3.61,
+            "pct_total": 7.16
           },
           {
             "grupo": "50-54",
-            "varones": 1584100,
-            "mujeres": 1737400,
-            "total": 3321500,
-            "pct_varones": 3.1,
-            "pct_mujeres": 3.4,
-            "pct_total": 6.5
+            "varones": 1620231,
+            "mujeres": 1667745,
+            "total": 3287976,
+            "pct_varones": 3.41,
+            "pct_mujeres": 3.51,
+            "pct_total": 6.92
           },
           {
             "grupo": "55-59",
-            "varones": 1481900,
-            "mujeres": 1635200,
-            "total": 3117100,
-            "pct_varones": 2.9,
-            "pct_mujeres": 3.2,
-            "pct_total": 6.1
+            "varones": 1539457,
+            "mujeres": 1615480,
+            "total": 3154937,
+            "pct_varones": 3.24,
+            "pct_mujeres": 3.4,
+            "pct_total": 6.64
           },
           {
             "grupo": "60-64",
-            "varones": 1328600,
-            "mujeres": 1533000,
-            "total": 2861600,
-            "pct_varones": 2.6,
-            "pct_mujeres": 3.0,
-            "pct_total": 5.6
+            "varones": 1392164,
+            "mujeres": 1496695,
+            "total": 2888859,
+            "pct_varones": 2.93,
+            "pct_mujeres": 3.15,
+            "pct_total": 6.08
           },
           {
             "grupo": "65-69",
-            "varones": 1124200,
-            "mujeres": 1379700,
-            "total": 2503900,
-            "pct_varones": 2.2,
-            "pct_mujeres": 2.7,
-            "pct_total": 4.9
+            "varones": 1102327,
+            "mujeres": 1235367,
+            "total": 2337694,
+            "pct_varones": 2.32,
+            "pct_mujeres": 2.6,
+            "pct_total": 4.92
           },
           {
             "grupo": "70-74",
-            "varones": 919800,
-            "mujeres": 1175300,
-            "total": 2095100,
+            "varones": 855254,
+            "mujeres": 1035808,
+            "total": 1891062,
             "pct_varones": 1.8,
-            "pct_mujeres": 2.3,
-            "pct_total": 4.1
+            "pct_mujeres": 2.18,
+            "pct_total": 3.98
           },
           {
             "grupo": "75-79",
-            "varones": 715400,
-            "mujeres": 970900,
-            "total": 1686300,
-            "pct_varones": 1.4,
-            "pct_mujeres": 1.9,
-            "pct_total": 3.3
+            "varones": 646192,
+            "mujeres": 845751,
+            "total": 1491943,
+            "pct_varones": 1.36,
+            "pct_mujeres": 1.78,
+            "pct_total": 3.14
           },
           {
             "grupo": "80-84",
-            "varones": 511000,
-            "mujeres": 766500,
-            "total": 1277500,
-            "pct_varones": 1.0,
-            "pct_mujeres": 1.5,
-            "pct_total": 2.5
+            "varones": 432378,
+            "mujeres": 655695,
+            "total": 1088073,
+            "pct_varones": 0.91,
+            "pct_mujeres": 1.38,
+            "pct_total": 2.29
           },
           {
             "grupo": "85+",
-            "varones": 357700,
-            "mujeres": 715400,
-            "total": 1073100,
-            "pct_varones": 0.7,
-            "pct_mujeres": 1.4,
-            "pct_total": 2.1
+            "varones": 323096,
+            "mujeres": 669949,
+            "total": 993045,
+            "pct_varones": 0.68,
+            "pct_mujeres": 1.41,
+            "pct_total": 2.09
           }
         ]
       }
@@ -27219,6 +27445,7 @@
       2020,
       2022,
       2025,
+      2026,
       2030,
       2035,
       2040
@@ -27635,9 +27862,9 @@
       },
       {
         "anio": 2022,
-        "tmi_total": 8.0,
-        "tmi_neonatal": 5.5,
-        "tmi_posneonatal": 2.5
+        "tmi_total": 8.4,
+        "tmi_neonatal": 5.8,
+        "tmi_posneonatal": 2.6
       },
       {
         "anio": 2023,
@@ -27648,216 +27875,216 @@
       {
         "anio": 2024,
         "tmi_total": 8.5,
-        "tmi_neonatal": 5.8,
-        "tmi_posneonatal": 2.7
+        "tmi_neonatal": 6.0,
+        "tmi_posneonatal": 2.5
       },
       {
         "anio": 2025,
         "tmi_total": 8.0,
-        "tmi_neonatal": 5.5,
-        "tmi_posneonatal": 2.5
+        "tmi_neonatal": 5.6,
+        "tmi_posneonatal": 2.4
       }
     ],
     "ranking_tmi_provincias": [
       {
         "provincia": "Ciudad Autónoma de Buenos Aires",
-        "tmi": 4.8,
-        "tmi_neonatal": 3.4,
+        "tmi": 4.9,
+        "tmi_neonatal": 3.5,
         "tmi_posneonatal": 1.4
       },
       {
-        "provincia": "Neuquén",
-        "tmi": 5.1,
-        "tmi_neonatal": 3.6,
+        "provincia": "Chubut",
+        "tmi": 5.3,
+        "tmi_neonatal": 3.8,
         "tmi_posneonatal": 1.5
       },
       {
         "provincia": "Tierra del Fuego",
-        "tmi": 5.4,
-        "tmi_neonatal": 3.8,
+        "tmi": 5.6,
+        "tmi_neonatal": 4.0,
         "tmi_posneonatal": 1.6
       },
       {
-        "provincia": "La Pampa",
-        "tmi": 5.9,
-        "tmi_neonatal": 4.1,
+        "provincia": "Jujuy",
+        "tmi": 6.0,
+        "tmi_neonatal": 4.2,
         "tmi_posneonatal": 1.8
       },
       {
-        "provincia": "Córdoba",
-        "tmi": 6.5,
-        "tmi_neonatal": 4.5,
+        "provincia": "San Luis",
+        "tmi": 6.3,
+        "tmi_neonatal": 4.4,
+        "tmi_posneonatal": 1.9
+      },
+      {
+        "provincia": "La Pampa",
+        "tmi": 6.6,
+        "tmi_neonatal": 4.6,
         "tmi_posneonatal": 2.0
       },
       {
-        "provincia": "Santa Fe",
+        "provincia": "Córdoba",
         "tmi": 6.8,
-        "tmi_neonatal": 4.7,
+        "tmi_neonatal": 4.8,
+        "tmi_posneonatal": 2.0
+      },
+      {
+        "provincia": "Santa Cruz",
+        "tmi": 7.0,
+        "tmi_neonatal": 4.9,
         "tmi_posneonatal": 2.1
       },
       {
-        "provincia": "Río Negro",
-        "tmi": 6.9,
-        "tmi_neonatal": 4.8,
+        "provincia": "Neuquén",
+        "tmi": 7.1,
+        "tmi_neonatal": 5.0,
         "tmi_posneonatal": 2.1
       },
       {
         "provincia": "Mendoza",
-        "tmi": 7.1,
-        "tmi_neonatal": 4.9,
-        "tmi_posneonatal": 2.2
+        "tmi": 7.6,
+        "tmi_neonatal": 5.3,
+        "tmi_posneonatal": 2.3
       },
       {
-        "provincia": "Buenos Aires",
-        "tmi": 7.6,
-        "tmi_neonatal": 5.2,
+        "provincia": "Catamarca",
+        "tmi": 8.0,
+        "tmi_neonatal": 5.6,
         "tmi_posneonatal": 2.4
       },
       {
-        "provincia": "Total País (Media)",
-        "tmi": 7.8,
-        "tmi_neonatal": 5.3,
+        "provincia": "Santa Fe",
+        "tmi": 8.2,
+        "tmi_neonatal": 5.7,
         "tmi_posneonatal": 2.5
       },
       {
-        "provincia": "Chubut",
-        "tmi": 7.9,
-        "tmi_neonatal": 5.4,
+        "provincia": "Río Negro",
+        "tmi": 8.3,
+        "tmi_neonatal": 5.8,
+        "tmi_posneonatal": 2.5
+      },
+      {
+        "provincia": "Buenos Aires",
+        "tmi": 8.4,
+        "tmi_neonatal": 5.9,
+        "tmi_posneonatal": 2.5
+      },
+      {
+        "provincia": "Total País (Media)",
+        "tmi": 8.5,
+        "tmi_neonatal": 6.0,
         "tmi_posneonatal": 2.5
       },
       {
         "provincia": "Entre Ríos",
-        "tmi": 8.0,
-        "tmi_neonatal": 5.5,
-        "tmi_posneonatal": 2.5
-      },
-      {
-        "provincia": "San Luis",
-        "tmi": 8.1,
-        "tmi_neonatal": 5.6,
-        "tmi_posneonatal": 2.5
-      },
-      {
-        "provincia": "San Juan",
-        "tmi": 8.3,
-        "tmi_neonatal": 5.7,
-        "tmi_posneonatal": 2.6
-      },
-      {
-        "provincia": "Santa Cruz",
-        "tmi": 8.4,
-        "tmi_neonatal": 5.8,
-        "tmi_posneonatal": 2.6
-      },
-      {
-        "provincia": "Catamarca",
-        "tmi": 8.7,
-        "tmi_neonatal": 6.0,
+        "tmi": 8.8,
+        "tmi_neonatal": 6.1,
         "tmi_posneonatal": 2.7
       },
       {
-        "provincia": "Tucumán",
-        "tmi": 8.9,
-        "tmi_neonatal": 6.1,
+        "provincia": "San Juan",
+        "tmi": 9.2,
+        "tmi_neonatal": 6.4,
         "tmi_posneonatal": 2.8
       },
       {
-        "provincia": "Jujuy",
-        "tmi": 9.1,
-        "tmi_neonatal": 6.2,
-        "tmi_posneonatal": 2.9
-      },
-      {
-        "provincia": "La Rioja",
-        "tmi": 9.2,
-        "tmi_neonatal": 6.3,
-        "tmi_posneonatal": 2.9
-      },
-      {
         "provincia": "Misiones",
-        "tmi": 9.4,
-        "tmi_neonatal": 6.4,
-        "tmi_posneonatal": 3.0
+        "tmi": 9.5,
+        "tmi_neonatal": 6.6,
+        "tmi_posneonatal": 2.9
       },
       {
         "provincia": "Salta",
-        "tmi": 9.8,
-        "tmi_neonatal": 6.6,
-        "tmi_posneonatal": 3.2
-      },
-      {
-        "provincia": "Santiago del Estero",
         "tmi": 10.1,
-        "tmi_neonatal": 6.8,
-        "tmi_posneonatal": 3.3
-      },
-      {
-        "provincia": "Corrientes",
-        "tmi": 10.4,
         "tmi_neonatal": 7.0,
-        "tmi_posneonatal": 3.4
+        "tmi_posneonatal": 3.1
       },
       {
-        "provincia": "Chaco",
-        "tmi": 10.8,
-        "tmi_neonatal": 7.3,
-        "tmi_posneonatal": 3.5
+        "provincia": "Tucumán",
+        "tmi": 10.2,
+        "tmi_neonatal": 7.1,
+        "tmi_posneonatal": 3.1
       },
       {
         "provincia": "Formosa",
-        "tmi": 11.2,
-        "tmi_neonatal": 7.6,
+        "tmi": 10.7,
+        "tmi_neonatal": 7.4,
+        "tmi_posneonatal": 3.3
+      },
+      {
+        "provincia": "Santiago del Estero",
+        "tmi": 10.7,
+        "tmi_neonatal": 7.4,
+        "tmi_posneonatal": 3.3
+      },
+      {
+        "provincia": "La Rioja",
+        "tmi": 11.7,
+        "tmi_neonatal": 8.1,
         "tmi_posneonatal": 3.6
+      },
+      {
+        "provincia": "Chaco",
+        "tmi": 11.8,
+        "tmi_neonatal": 8.2,
+        "tmi_posneonatal": 3.6
+      },
+      {
+        "provincia": "Corrientes",
+        "tmi": 14.0,
+        "tmi_neonatal": 9.7,
+        "tmi_posneonatal": 4.3
       }
     ],
     "saldo_vegetativo_historico": [
       {
         "anio": 1980,
         "nacimientos": 697000,
-        "defunciones": 241000,
-        "saldo_crecimiento": 456000
+        "defunciones": 241125,
+        "saldo_crecimiento": 455875
       },
       {
         "anio": 1990,
         "nacimientos": 678000,
-        "defunciones": 259000,
-        "saldo_crecimiento": 419000
+        "defunciones": 259683,
+        "saldo_crecimiento": 418317
       },
       {
         "anio": 2000,
         "nacimientos": 701000,
-        "defunciones": 277000,
-        "saldo_crecimiento": 424000
+        "defunciones": 277148,
+        "saldo_crecimiento": 423852
       },
       {
         "anio": 2010,
         "nacimientos": 756000,
-        "defunciones": 318000,
-        "saldo_crecimiento": 438000
+        "defunciones": 318602,
+        "saldo_crecimiento": 437398
       },
       {
         "anio": 2014,
         "nacimientos": 777000,
-        "defunciones": 325000,
-        "saldo_crecimiento": 452000
+        "defunciones": 325539,
+        "saldo_crecimiento": 451461
       },
       {
         "anio": 2018,
         "nacimientos": 685000,
-        "defunciones": 336000,
-        "saldo_crecimiento": 349000
+        "defunciones": 336823,
+        "saldo_crecimiento": 348177
       },
       {
         "anio": 2020,
         "nacimientos": 533000,
-        "defunciones": 376000,
-        "saldo_crecimiento": 157000
+        "defunciones": 376219,
+        "saldo_crecimiento": 156781
       },
       {
         "anio": 2022,
         "nacimientos": 495000,
-        "defunciones": 392000,
-        "saldo_crecimiento": 103000
+        "defunciones": 397115,
+        "saldo_crecimiento": 97885
       },
       {
         "anio": 2023,
@@ -27868,8 +28095,8 @@
       {
         "anio": 2024,
         "nacimientos": 413135,
-        "defunciones": 358200,
-        "saldo_crecimiento": 54935
+        "defunciones": 376405,
+        "saldo_crecimiento": 36730
       }
     ],
     "serie_fecundidad": [
@@ -27930,56 +28157,56 @@
     "causas_defuncion": [
       {
         "causa": "Enfermedades del Sistema Circulatorio (Cardiopatías, ACV)",
-        "porcentaje": 28.6,
-        "tasa_por_100k": 224.5,
+        "porcentaje": 27.9,
+        "tasa_por_100k": 227.0,
         "color": "#ef4444"
       },
       {
-        "causa": "Tumores / Neoplasias Malignas",
-        "porcentaje": 18.4,
-        "tasa_por_100k": 144.3,
-        "color": "#f97316"
-      },
-      {
-        "causa": "Enfermedades del Sistema Respiratorio (Neumonía, EPOC)",
-        "porcentaje": 16.8,
-        "tasa_por_100k": 131.7,
+        "causa": "Enfermedades del Sistema Respiratorio (Neumonía, Influenza, EPOC)",
+        "porcentaje": 18.2,
+        "tasa_por_100k": 148.0,
         "color": "#3b82f6"
       },
       {
-        "causa": "Causas Externas (Accidentes, agresiones, traumatismos)",
-        "porcentaje": 5.4,
-        "tasa_por_100k": 42.3,
+        "causa": "Tumores / Neoplasias Malignas",
+        "porcentaje": 15.8,
+        "tasa_por_100k": 128.6,
+        "color": "#f97316"
+      },
+      {
+        "causa": "Causas Externas (Accidentes, agresiones, suicidios)",
+        "porcentaje": 5.3,
+        "tasa_por_100k": 43.1,
         "color": "#8b5cf6"
       },
       {
         "causa": "Enfermedades del Sistema Digestivo",
-        "porcentaje": 4.6,
-        "tasa_por_100k": 36.1,
+        "porcentaje": 4.5,
+        "tasa_por_100k": 36.6,
         "color": "#10b981"
       },
       {
         "causa": "Enfermedades Endocrinas / Diabetes",
-        "porcentaje": 3.9,
-        "tasa_por_100k": 30.6,
+        "porcentaje": 3.7,
+        "tasa_por_100k": 30.1,
         "color": "#ec4899"
       },
       {
-        "causa": "Enfermedades Infecciosas y Parasitarias",
+        "causa": "Enfermedades del Sistema Genitourinario / Renal",
         "porcentaje": 3.5,
-        "tasa_por_100k": 27.5,
-        "color": "#06b6d4"
-      },
-      {
-        "causa": "Enfermedades del Sistema Genitourinario",
-        "porcentaje": 3.1,
-        "tasa_por_100k": 24.3,
+        "tasa_por_100k": 28.5,
         "color": "#eab308"
       },
       {
+        "causa": "Enfermedades Infecciosas y Parasitarias",
+        "porcentaje": 3.4,
+        "tasa_por_100k": 27.6,
+        "color": "#06b6d4"
+      },
+      {
         "causa": "Demás Causas y Síntomas mal definidos",
-        "porcentaje": 15.7,
-        "tasa_por_100k": 123.1,
+        "porcentaje": 17.7,
+        "tasa_por_100k": 144.0,
         "color": "#6b7280"
       }
     ],
@@ -28007,6 +28234,36 @@
       "camas_publicas_pct": 53.4,
       "camas_privadas_pct": 46.6,
       "establecimientos_salud_total": 21840
+    },
+    "mortalidad_materna": {
+      "anio": 2024,
+      "rmm_por_10k": 4.4,
+      "defunciones": 183,
+      "defunciones_anio_anterior": 147,
+      "directas": 107,
+      "indirectas": 59,
+      "aborto": 17
+    },
+    "kpis_salud": {
+      "tmi_ultimo_anio": 2025,
+      "tmi_ultimo_valor": 8.0,
+      "tmi_anio_anterior": 2024,
+      "tmi_valor_anterior": 8.5,
+      "tmi_descenso_1990_pct": 68.8,
+      "ranking_tmi_anio": 2024,
+      "ranking_tmi_media": 8.5,
+      "tgf_ultimo_anio": 2024,
+      "tgf_ultimo_valor": 1.33,
+      "nacidos_vivos_2024": 413135,
+      "nacidos_vivos_2025_prelim": 401245,
+      "defunciones_2024": 376405,
+      "saldo_vegetativo_2024": 36730,
+      "rmm_anio": 2024,
+      "rmm_por_10k": 4.4,
+      "rmm_defunciones": 183,
+      "rmm_detalle": "por 10.000 nacidos vivos (183 casos vs 147 en 2023)",
+      "causas_anio": 2024,
+      "causas_total_defunciones": 376405
     }
   },
   "educacion": {
@@ -28075,47 +28332,41 @@
       }
     ],
     "pruebas_aprender": {
+      "anio": 2024,
+      "estudiantes_evaluados": 379050,
+      "escuelas": 11846,
+      "nota_matematica": "0% en nivel Avanzado en Matemática",
       "lengua_secundaria": [
         {
-          "nivel": "Avanzado",
-          "porcentaje": 18.5,
+          "nivel": "Satisfactorio / Avanzado",
+          "porcentaje": 58.0,
           "color": "#10b981"
         },
         {
-          "nivel": "Satisfactorio",
-          "porcentaje": 44.5,
-          "color": "#3b82f6"
-        },
-        {
           "nivel": "Básico",
-          "porcentaje": 23.2,
+          "porcentaje": 26.2,
           "color": "#f59e0b"
         },
         {
           "nivel": "Por debajo del Básico",
-          "porcentaje": 13.8,
+          "porcentaje": 15.8,
           "color": "#ef4444"
         }
       ],
       "matematica_secundaria": [
         {
-          "nivel": "Avanzado",
-          "porcentaje": 3.8,
+          "nivel": "Satisfactorio / Avanzado",
+          "porcentaje": 14.2,
           "color": "#10b981"
         },
         {
-          "nivel": "Satisfactorio",
-          "porcentaje": 18.2,
-          "color": "#3b82f6"
-        },
-        {
           "nivel": "Básico",
-          "porcentaje": 35.6,
+          "porcentaje": 31.2,
           "color": "#f59e0b"
         },
         {
           "nivel": "Por debajo del Básico",
-          "porcentaje": 42.4,
+          "porcentaje": 54.6,
           "color": "#ef4444"
         }
       ]
@@ -28170,17 +28421,31 @@
       }
     ],
     "indicadores_sinteticos_educacion": {
+      "ra_anio": 2025,
       "tasa_analfabetismo_censal": 1.4,
       "anios_promedio_escolaridad": 11.2,
       "tasa_egreso_secundario_tiempo_forma": 53.8,
       "tasa_egreso_secundario_acumulado": 68.4,
-      "matricula_total_sistema": 12817700,
+      "matricula_total_sistema": 11132278,
+      "matricula_2024": 11349861,
+      "variacion_matricula_interanual": -217583,
+      "matricula_universitaria_spu": 2540000,
       "establecimientos_educativos_total": 64200,
       "sector_gestion_estatal_pct": 72.8,
       "sector_gestion_privado_pct": 27.2
     }
   },
   "mercado_trabajo": {
+    "ultimo_periodo": "2026-T2",
+    "kpis_actuales": {
+      "periodo": "2026-T2",
+      "actividad": 48.9,
+      "empleo": 45.0,
+      "desocupacion": 7.9,
+      "subocupacion": 11.5,
+      "informalidad": 37.9,
+      "informalidad_total_ocupados": 45.0
+    },
     "serie_eph": [
       {
         "periodo": "2021-T4",
@@ -28188,7 +28453,17 @@
         "empleo": 43.6,
         "desocupacion": 7.0,
         "subocupacion": 12.1,
-        "informalidad": 33.3
+        "informalidad": 33.3,
+        "tasa_asalariados": 73.0
+      },
+      {
+        "periodo": "2022-T1",
+        "actividad": 46.5,
+        "empleo": 43.3,
+        "desocupacion": 7.0,
+        "subocupacion": 10.0,
+        "informalidad": 35.9,
+        "tasa_asalariados": 73.5
       },
       {
         "periodo": "2022-T2",
@@ -28196,7 +28471,17 @@
         "empleo": 44.6,
         "desocupacion": 6.9,
         "subocupacion": 11.1,
-        "informalidad": 37.8
+        "informalidad": 37.8,
+        "tasa_asalariados": 73.5
+      },
+      {
+        "periodo": "2022-T3",
+        "actividad": 47.6,
+        "empleo": 44.2,
+        "desocupacion": 7.1,
+        "subocupacion": 11.0,
+        "informalidad": 37.4,
+        "tasa_asalariados": 72.5
       },
       {
         "periodo": "2022-T4",
@@ -28204,7 +28489,17 @@
         "empleo": 44.6,
         "desocupacion": 6.3,
         "subocupacion": 10.9,
-        "informalidad": 35.5
+        "informalidad": 35.5,
+        "tasa_asalariados": 73.6
+      },
+      {
+        "periodo": "2023-T1",
+        "actividad": 48.3,
+        "empleo": 45.0,
+        "desocupacion": 6.9,
+        "subocupacion": 9.4,
+        "informalidad": 36.7,
+        "tasa_asalariados": 74.3
       },
       {
         "periodo": "2023-T2",
@@ -28212,7 +28507,17 @@
         "empleo": 44.6,
         "desocupacion": 6.2,
         "subocupacion": 10.6,
-        "informalidad": 36.8
+        "informalidad": 36.8,
+        "tasa_asalariados": 74.2
+      },
+      {
+        "periodo": "2023-T3",
+        "actividad": 48.2,
+        "empleo": 45.5,
+        "desocupacion": 5.7,
+        "subocupacion": 10.3,
+        "informalidad": 35.8,
+        "tasa_asalariados": 74.8
       },
       {
         "periodo": "2023-T4",
@@ -28220,15 +28525,17 @@
         "empleo": 45.8,
         "desocupacion": 5.7,
         "subocupacion": 10.5,
-        "informalidad": 35.7
+        "informalidad": 35.7,
+        "tasa_asalariados": 73.7
       },
       {
         "periodo": "2024-T1",
         "actividad": 48.0,
         "empleo": 44.3,
         "desocupacion": 7.7,
-        "subocupacion": 11.8,
-        "informalidad": 35.7
+        "subocupacion": 10.2,
+        "informalidad": 35.7,
+        "tasa_asalariados": 74.7
       },
       {
         "periodo": "2024-T2",
@@ -28236,15 +28543,17 @@
         "empleo": 44.8,
         "desocupacion": 7.6,
         "subocupacion": 11.8,
-        "informalidad": 36.4
+        "informalidad": 36.4,
+        "tasa_asalariados": 73.8
       },
       {
         "periodo": "2024-T3",
-        "actividad": 48.2,
-        "empleo": 44.9,
+        "actividad": 48.3,
+        "empleo": 45.0,
         "desocupacion": 6.9,
-        "subocupacion": 11.5,
-        "informalidad": 36.1
+        "subocupacion": 11.4,
+        "informalidad": 36.7,
+        "tasa_asalariados": 73.1
       },
       {
         "periodo": "2024-T4",
@@ -28252,15 +28561,17 @@
         "empleo": 45.7,
         "desocupacion": 6.4,
         "subocupacion": 11.3,
-        "informalidad": 36.1
+        "informalidad": 36.1,
+        "tasa_asalariados": 72.3
       },
       {
         "periodo": "2025-T1",
         "actividad": 48.2,
         "empleo": 44.4,
         "desocupacion": 7.9,
-        "subocupacion": 11.7,
-        "informalidad": 36.3
+        "subocupacion": 10.0,
+        "informalidad": 36.3,
+        "tasa_asalariados": 72.7
       },
       {
         "periodo": "2025-T2",
@@ -28268,55 +28579,60 @@
         "empleo": 44.5,
         "desocupacion": 7.6,
         "subocupacion": 11.6,
-        "informalidad": 36.5
+        "informalidad": 37.7,
+        "tasa_asalariados": 72.4
       },
       {
         "periodo": "2025-T3",
         "actividad": 48.6,
         "empleo": 45.4,
         "desocupacion": 6.6,
-        "subocupacion": 11.4,
-        "informalidad": 36.7
+        "subocupacion": 10.9,
+        "informalidad": 36.7,
+        "tasa_asalariados": 71.9
       },
       {
         "periodo": "2025-T4",
         "actividad": 48.6,
         "empleo": 45.0,
         "desocupacion": 7.5,
-        "subocupacion": 11.6,
-        "informalidad": 37.0
+        "subocupacion": 11.3,
+        "informalidad": 36.3,
+        "tasa_asalariados": 71.5
       },
       {
         "periodo": "2026-T1",
         "actividad": 48.6,
         "empleo": 44.8,
         "desocupacion": 7.8,
-        "subocupacion": 11.8,
-        "informalidad": 37.2
+        "subocupacion": 11.1,
+        "informalidad": 37.9,
+        "tasa_asalariados": 71.8
       },
       {
         "periodo": "2026-T2",
         "actividad": 48.9,
         "empleo": 45.0,
         "desocupacion": 7.9,
-        "subocupacion": 11.9,
-        "informalidad": 37.6
+        "subocupacion": 11.5,
+        "informalidad": 37.9,
+        "tasa_asalariados": 70.5
       }
     ],
     "composicion_ocupados": [
       {
         "categoria": "Asalariados Registrados (Sector Privado y Público)",
-        "porcentaje": 48.2,
+        "porcentaje": 43.8,
         "color": "#10b981"
       },
       {
         "categoria": "Asalariados No Registrados (Informales)",
-        "porcentaje": 26.8,
+        "porcentaje": 26.7,
         "color": "#f59e0b"
       },
       {
         "categoria": "Cuentapropistas / Monotributistas",
-        "porcentaje": 21.4,
+        "porcentaje": 25.9,
         "color": "#0ea5e9"
       },
       {
@@ -28328,19 +28644,19 @@
     "desocupacion_por_edad": [
       {
         "grupo": "Jóvenes Mujeres (14 a 29 años)",
-        "tasa": 16.2
+        "tasa": 17.1
       },
       {
         "grupo": "Jóvenes Varones (14 a 29 años)",
-        "tasa": 13.5
+        "tasa": 14.1
       },
       {
         "grupo": "Adultas Mujeres (30 a 64 años)",
-        "tasa": 4.8
+        "tasa": 6.1
       },
       {
         "grupo": "Adultos Varones (30 a 64 años)",
-        "tasa": 3.8
+        "tasa": 5.5
       }
     ],
     "ingresos_por_educacion": [
@@ -28449,45 +28765,51 @@
       {
         "periodo": "2020",
         "relacion": 1.55,
-        "activos_millones": 10.7,
-        "pasivos_millones": 6.9
+        "activos_millones": 10.23,
+        "pasivos_millones": 6.6
       },
       {
         "periodo": "2024",
-        "relacion": 1.52,
-        "activos_millones": 10.9,
-        "pasivos_millones": 7.2
+        "relacion": 1.46,
+        "activos_millones": 10.53,
+        "pasivos_millones": 7.21
       },
       {
         "periodo": "2025",
-        "relacion": 1.5,
-        "activos_millones": 10.95,
-        "pasivos_millones": 7.3
+        "relacion": 1.43,
+        "activos_millones": 10.41,
+        "pasivos_millones": 7.28
+      },
+      {
+        "periodo": "2026",
+        "relacion": 1.41,
+        "activos_millones": 10.26,
+        "pasivos_millones": 7.28
       }
     ],
     "composicion_beneficios_sipa": [
       {
         "tipo": "Jubilaciones con Moratoria Previsional",
         "porcentaje": 48.5,
-        "beneficiarios": 3492000,
+        "beneficiarios": 3530000,
         "color": "#f8cc59"
       },
       {
         "tipo": "Jubilaciones Contributivas (Aportes Completos)",
         "porcentaje": 28.2,
-        "beneficiarios": 2030000,
+        "beneficiarios": 2053000,
         "color": "#3ac792"
       },
       {
         "tipo": "Pensiones por Fallecimiento / Derivadas",
         "porcentaje": 18.1,
-        "beneficiarios": 1303000,
+        "beneficiarios": 1317000,
         "color": "#4183ca"
       },
       {
         "tipo": "PUAM (Pensión Universal Adulto Mayor)",
         "porcentaje": 5.2,
-        "beneficiarios": 374000,
+        "beneficiarios": 378000,
         "color": "#ff593e"
       }
     ],
@@ -28635,9 +28957,14 @@
     ],
     "indicadores_previsionales": {
       "cobertura_adultos_mayores_65": 94.5,
-      "total_beneficiarios_sipa": 7200000,
-      "total_aportantes_activos_sipa": 10950000,
-      "relacion_soporte_actual": 1.52,
+      "total_beneficiarios_sipa": 7278676,
+      "total_jubilaciones_sipa": 5679693,
+      "total_pensiones_sipa": 1598983,
+      "total_trabajadores_registrados_sipa": 12725996,
+      "ultimo_mes_sipa_registrados": "2026-07",
+      "ultimo_anio_bess": 2025,
+      "total_aportantes_activos_sipa": 10260000,
+      "relacion_soporte_actual": 1.41,
       "ocupados_65_mas_eph": 686160,
       "ocupados_65_mas_proy_pais": 1050000,
       "tasa_actividad_65_mas": 18.9,
