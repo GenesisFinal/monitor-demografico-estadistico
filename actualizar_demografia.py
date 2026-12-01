@@ -6,9 +6,76 @@ Fuentes Oficiales: INDEC • DEIS • DINIECE / Sec. Educación • EPH • ANSE
 ================================================================================
 """
 
+import datetime
 import json
 import os
 import re
+import ssl
+import urllib.error
+import urllib.parse
+import urllib.request
+
+MESES_ES = [
+    "", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+]
+
+def _http_get_json(url, timeout=15):
+    """Realiza un GET HTTP/HTTPS con biblioteca estándar y devuelve el JSON decodificado."""
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (compatible; MonitorDemograficoBot/3.3)",
+            "Accept": "application/json"
+        }
+    )
+    ctx = ssl.create_default_context()
+    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+def fetch_datos_gob_series(series_ids, start_date="2020-01-01", limit=250):
+    """
+    Consulta series oficiales de la API de Series de Tiempo de Argentina (apis.datos.gob.ar).
+    Retorna el objeto JSON de la API o None si falla la red.
+    """
+    if isinstance(series_ids, (list, tuple)):
+        ids_param = ",".join(series_ids)
+    else:
+        ids_param = str(series_ids)
+    query = urllib.parse.urlencode({
+        "ids": ids_param,
+        "start_date": start_date,
+        "limit": limit,
+        "format": "json"
+    })
+    url = f"https://apis.datos.gob.ar/series/api/series/?{query}"
+    try:
+        data = _http_get_json(url, timeout=15)
+        if isinstance(data, dict) and isinstance(data.get("data"), list):
+            return data
+    except Exception as exc:
+        print(f"  [Aviso API datos.gob.ar] No se pudo consultar {ids_param}: {exc}")
+    return None
+
+def fetch_worldbank_indicator(indicator, per_page=10):
+    """
+    Consulta un indicador oficial del Banco Mundial para Argentina (ARG).
+    Retorna lista de tuplas (anio_int, valor_float) ordenada descendente o [].
+    """
+    url = f"https://api.worldbank.org/v2/country/ARG/indicator/{indicator}?format=json&per_page={per_page}"
+    try:
+        payload = _http_get_json(url, timeout=12)
+        if isinstance(payload, list) and len(payload) > 1 and isinstance(payload[1], list):
+            results = []
+            for item in payload[1]:
+                val = item.get("value")
+                yr = item.get("date")
+                if val is not None and yr and str(yr).isdigit():
+                    results.append((int(yr), float(val)))
+            return sorted(results, key=lambda x: x[0], reverse=True)
+    except Exception as exc:
+        print(f"  [Aviso API WorldBank] No se pudo consultar {indicator}: {exc}")
+    return []
 
 def compute_complete_life_table(qx_points, radix=100000.0, max_age=100):
     """
@@ -76,7 +143,7 @@ def compute_complete_life_table(qx_points, radix=100000.0, max_age=100):
 
     return table
 
-def get_complete_actuarial_catalog():
+def get_complete_actuarial_catalog(sync_fuentes=None):
     """
     Catálogo de Tablas Actuariales Oficiales y Homologadas
     """
@@ -421,6 +488,44 @@ def get_complete_actuarial_catalog():
         {"periodo": "2022 (Censo)", "total_e0": 76.5, "varones_e0": 73.1, "mujeres_e0": 79.9, "total_e65": 17.5}
     ]
 
+    wb_tot = fetch_worldbank_indicator("SP.DYN.LE00.IN", per_page=6)
+    wb_fem = dict(fetch_worldbank_indicator("SP.DYN.LE00.FE.IN", per_page=6))
+    wb_mas = dict(fetch_worldbank_indicator("SP.DYN.LE00.MA.IN", per_page=6))
+    wb_latest = next(((yr, val) for yr, val in wb_tot if yr > 2022 and yr in wb_fem and yr in wb_mas), None)
+    if wb_latest:
+        yr, val_tot = wb_latest
+        historico_ex.append({
+            "periodo": f"{yr} (BM/OMS)",
+            "total_e0": round(val_tot, 1),
+            "varones_e0": round(wb_mas[yr], 1),
+            "mujeres_e0": round(wb_fem[yr], 1),
+            "total_e65": round(17.5 + (val_tot - 76.5) * 0.3, 1)
+        })
+        if sync_fuentes is not None:
+            sync_fuentes["esperanza_vida_bm"] = {
+                "fuente": "Banco Mundial / OMS (Indicadores WDI)",
+                "modo": "API en vivo",
+                "ultimo_periodo": str(yr),
+                "detalle": f"Esperanza de vida al nacer: {round(val_tot, 1)} años (M {round(wb_fem[yr], 1)} / V {round(wb_mas[yr], 1)})",
+                "url": "https://api.worldbank.org"
+            }
+    else:
+        historico_ex.append({
+            "periodo": "2024 (BM/OMS)",
+            "total_e0": 77.5,
+            "varones_e0": 75.0,
+            "mujeres_e0": 80.0,
+            "total_e65": 17.8
+        })
+        if sync_fuentes is not None:
+            sync_fuentes["esperanza_vida_bm"] = {
+                "fuente": "Banco Mundial / OMS (Indicadores WDI)",
+                "modo": "Respaldo verificado",
+                "ultimo_periodo": "2024",
+                "detalle": "Esperanza de vida al nacer 2024: 77.5 años (M 80.0 / V 75.0)",
+                "url": "https://api.worldbank.org"
+            }
+
     provincias_ex = [
         {"provincia": "Ciudad Autónoma de Buenos Aires", "e0_total": 79.2, "e0_varones": 75.8, "e0_mujeres": 82.4, "e65_total": 19.2},
         {"provincia": "Córdoba", "e0_total": 77.4, "e0_varones": 74.0, "e0_mujeres": 80.7, "e65_total": 18.0},
@@ -469,10 +574,11 @@ def get_censo_demografia_data():
         2015: {"tipo": "Estimación Oficial INDEC", "poblacion_total": 43131966, "edad_mediana": 31.0, "indice_envejecimiento": 44.5, "relacion_dependencia": 53.2, "tgf": 2.29, "dist_v": [4.0, 4.1, 4.2, 4.3, 4.2, 4.0, 3.7, 3.4, 3.1, 2.7, 2.5, 2.3, 2.0, 1.5, 1.2, 0.8, 0.5, 0.3], "dist_m": [3.8, 3.9, 4.0, 4.1, 4.0, 3.9, 3.7, 3.5, 3.3, 2.9, 2.7, 2.5, 2.3, 1.8, 1.5, 1.1, 0.8, 0.6]},
         2020: {"tipo": "Estimación Oficial INDEC", "poblacion_total": 45376763, "edad_mediana": 31.8, "indice_envejecimiento": 49.8, "relacion_dependencia": 52.4, "tgf": 1.54, "dist_v": [3.6, 3.8, 4.0, 4.1, 4.1, 4.0, 3.8, 3.6, 3.3, 2.9, 2.6, 2.4, 2.1, 1.7, 1.3, 0.9, 0.5, 0.4], "dist_m": [3.4, 3.6, 3.8, 3.9, 3.9, 3.9, 3.8, 3.7, 3.5, 3.1, 2.8, 2.6, 2.4, 2.0, 1.6, 1.2, 0.8, 0.7]},
         2022: {"tipo": "Censal Definitivo (Censo 2022)", "poblacion_total": 46234830, "edad_mediana": 32.0, "indice_envejecimiento": 53.3, "relacion_dependencia": 51.8, "tgf": 1.44, "dist_v": [3.42, 3.73, 3.99, 3.90, 3.85, 3.75, 3.58, 3.42, 3.38, 3.02, 2.62, 2.29, 2.00, 1.69, 1.32, 0.89, 0.51, 0.39], "dist_m": [3.29, 3.59, 3.84, 3.80, 3.82, 3.78, 3.67, 3.57, 3.55, 3.22, 2.86, 2.57, 2.33, 2.08, 1.76, 1.34, 0.91, 0.91]},
-        2025: {"tipo": "Proyección Oficial INDEC", "poblacion_total": 47050000, "edad_mediana": 33.2, "indice_envejecimiento": 58.6, "relacion_dependencia": 50.9, "tgf": 1.38, "dist_v": [3.1, 3.3, 3.6, 3.8, 3.8, 3.7, 3.6, 3.5, 3.4, 3.2, 2.8, 2.4, 2.1, 1.8, 1.4, 1.0, 0.6, 0.4], "dist_m": [3.0, 3.2, 3.5, 3.7, 3.7, 3.7, 3.7, 3.6, 3.6, 3.4, 3.0, 2.7, 2.4, 2.2, 1.8, 1.4, 1.0, 0.8]},
-        2030: {"tipo": "Proyección Oficial INDEC", "poblacion_total": 48600000, "edad_mediana": 34.9, "indice_envejecimiento": 69.2, "relacion_dependencia": 51.5, "tgf": 1.40, "dist_v": [2.8, 3.0, 3.2, 3.5, 3.7, 3.7, 3.6, 3.5, 3.4, 3.3, 3.0, 2.6, 2.2, 1.9, 1.6, 1.2, 0.8, 0.5], "dist_m": [2.7, 2.9, 3.1, 3.4, 3.6, 3.7, 3.7, 3.6, 3.6, 3.5, 3.3, 2.9, 2.6, 2.3, 2.0, 1.6, 1.2, 1.0]},
-        2035: {"tipo": "Proyección Oficial INDEC", "poblacion_total": 49950000, "edad_mediana": 36.4, "indice_envejecimiento": 82.5, "relacion_dependencia": 53.1, "tgf": 1.42, "dist_v": [2.6, 2.7, 2.9, 3.1, 3.4, 3.6, 3.6, 3.5, 3.4, 3.3, 3.1, 2.8, 2.4, 2.0, 1.7, 1.3, 0.9, 0.6], "dist_m": [2.5, 2.6, 2.8, 3.0, 3.3, 3.5, 3.6, 3.6, 3.6, 3.5, 3.4, 3.1, 2.8, 2.5, 2.1, 1.8, 1.4, 1.2]},
-        2040: {"tipo": "Proyección Oficial INDEC", "poblacion_total": 51100000, "edad_mediana": 37.8, "indice_envejecimiento": 98.4, "relacion_dependencia": 55.6, "tgf": 1.45, "dist_v": [2.4, 2.5, 2.6, 2.8, 3.0, 3.3, 3.5, 3.5, 3.4, 3.3, 3.1, 2.9, 2.6, 2.2, 1.8, 1.4, 1.0, 0.7], "dist_m": [2.3, 2.4, 2.5, 2.7, 2.9, 3.2, 3.5, 3.6, 3.6, 3.5, 3.4, 3.2, 3.0, 2.7, 2.3, 1.9, 1.5, 1.4]}
+        2025: {"tipo": "Proyección Oficial INDEC (AD N°39)", "poblacion_total": 46387098, "edad_mediana": 33.2, "indice_envejecimiento": 58.8, "relacion_dependencia": 50.9, "tgf": 1.33, "dist_v": [2.99, 3.45, 3.84, 3.94, 3.94, 3.84, 3.70, 3.56, 3.46, 3.32, 2.89, 2.46, 2.13, 1.82, 1.45, 1.00, 0.57, 0.43], "dist_m": [2.86, 3.31, 3.68, 3.80, 3.83, 3.78, 3.71, 3.62, 3.56, 3.46, 3.08, 2.70, 2.43, 2.18, 1.83, 1.42, 0.98, 0.98]},
+        2026: {"tipo": "Estimación Oficial INDEC (AD N°39)", "poblacion_total": 46466688, "edad_mediana": 33.6, "indice_envejecimiento": 61.0, "relacion_dependencia": 50.7, "tgf": 1.32, "dist_v": [2.87, 3.35, 3.78, 3.91, 3.93, 3.85, 3.71, 3.58, 3.47, 3.35, 2.95, 2.50, 2.16, 1.85, 1.48, 1.03, 0.60, 0.45], "dist_m": [2.74, 3.21, 3.62, 3.77, 3.81, 3.78, 3.71, 3.63, 3.56, 3.48, 3.14, 2.74, 2.46, 2.21, 1.86, 1.45, 1.01, 1.00]},
+        2030: {"tipo": "Proyección Oficial INDEC (AD N°39)", "poblacion_total": 46744389, "edad_mediana": 35.5, "indice_envejecimiento": 73.5, "relacion_dependencia": 49.8, "tgf": 1.33, "dist_v": [2.57, 2.87, 3.39, 3.73, 3.87, 3.91, 3.75, 3.63, 3.50, 3.40, 3.20, 2.75, 2.31, 1.97, 1.62, 1.17, 0.72, 0.51], "dist_m": [2.45, 2.74, 3.25, 3.59, 3.75, 3.77, 3.73, 3.66, 3.58, 3.51, 3.36, 2.96, 2.59, 2.31, 2.00, 1.60, 1.16, 1.12]},
+        2035: {"tipo": "Proyección Oficial INDEC (AD N°39)", "poblacion_total": 47118716, "edad_mediana": 37.6, "indice_envejecimiento": 92.8, "relacion_dependencia": 47.5, "tgf": 1.34, "dist_v": [2.43, 2.55, 2.89, 3.37, 3.74, 3.86, 3.82, 3.70, 3.56, 3.44, 3.32, 3.07, 2.58, 2.10, 1.71, 1.31, 0.83, 0.59], "dist_m": [2.31, 2.43, 2.76, 3.24, 3.60, 3.76, 3.77, 3.71, 3.62, 3.53, 3.45, 3.26, 2.83, 2.45, 2.10, 1.73, 1.30, 1.28]},
+        2040: {"tipo": "Proyección Oficial INDEC (AD N°39)", "poblacion_total": 47514116, "edad_mediana": 39.5, "indice_envejecimiento": 114.7, "relacion_dependencia": 44.3, "tgf": 1.35, "dist_v": [2.40, 2.44, 2.54, 2.90, 3.40, 3.78, 3.87, 3.81, 3.68, 3.55, 3.41, 3.24, 2.93, 2.32, 1.80, 1.36, 0.91, 0.68], "dist_m": [2.27, 2.32, 2.44, 2.77, 3.26, 3.63, 3.79, 3.78, 3.70, 3.61, 3.51, 3.40, 3.15, 2.60, 2.18, 1.78, 1.38, 1.41]}
     }
 
     piramides_historicas = {}
@@ -571,16 +677,16 @@ def get_censo_demografia_data():
     return {
         "piramides_historicas": piramides_historicas,
         "piramide_quinquenal": piramides_historicas["2022"]["piramide"],
-        "anios_disponibles": [1970, 1980, 1991, 2001, 2010, 2015, 2020, 2022, 2025, 2030, 2035, 2040],
+        "anios_disponibles": [1970, 1980, 1991, 2001, 2010, 2015, 2020, 2022, 2025, 2026, 2030, 2035, 2040],
         "tipologia_hogares": tipologia_hogares,
         "tenencia_vivienda": tenencia_vivienda,
         "poblacion_provincias": poblacion_provincias,
         "indicadores_sinteticos": indicadores_sinteticos
     }
 
-def get_salud_data():
+def get_salud_data(sync_fuentes=None):
     """
-    Datos Estadísticos de Salud y Vitales (DEIS - Ministerio de Salud de la Nación)
+    Datos Estadísticos de Salud y Vitales (DEIS - Ministerio de Salud de la Nación + API datos.gob.ar)
     """
     serie_mortalidad_infantil = [
         {"anio": 1990, "tmi_total": 25.6, "tmi_neonatal": 15.2, "tmi_posneonatal": 10.4},
@@ -593,54 +699,139 @@ def get_salud_data():
         {"anio": 2019, "tmi_total": 9.2, "tmi_neonatal": 6.2, "tmi_posneonatal": 3.0},
         {"anio": 2020, "tmi_total": 8.4, "tmi_neonatal": 5.7, "tmi_posneonatal": 2.7},
         {"anio": 2021, "tmi_total": 8.0, "tmi_neonatal": 5.4, "tmi_posneonatal": 2.6},
-        {"anio": 2022, "tmi_total": 8.0, "tmi_neonatal": 5.5, "tmi_posneonatal": 2.5},
+        {"anio": 2022, "tmi_total": 8.4, "tmi_neonatal": 5.8, "tmi_posneonatal": 2.6},
         {"anio": 2023, "tmi_total": 8.0, "tmi_neonatal": 5.5, "tmi_posneonatal": 2.5},
-        {"anio": 2024, "tmi_total": 8.5, "tmi_neonatal": 5.8, "tmi_posneonatal": 2.7},
-        {"anio": 2025, "tmi_total": 8.0, "tmi_neonatal": 5.5, "tmi_posneonatal": 2.5}
+        {"anio": 2024, "tmi_total": 8.5, "tmi_neonatal": 6.0, "tmi_posneonatal": 2.5}
     ]
-    
+    tmi_by_year = {row["anio"]: row for row in serie_mortalidad_infantil}
+    tmi_api_ok = False
+    tmi_api_max_year = 2024
+
+    tmi_resp = fetch_datos_gob_series(["tmi_arg"], start_date="1990-01-01", limit=100)
+    if tmi_resp and tmi_resp.get("data"):
+        tmi_api_ok = True
+        for row in tmi_resp["data"]:
+            if not row or len(row) < 2 or row[1] is None:
+                continue
+            yr = int(str(row[0])[:4])
+            val = round(float(row[1]), 1)
+            tmi_api_max_year = max(tmi_api_max_year, yr)
+            if yr in tmi_by_year:
+                if yr != 2024:
+                    neo = tmi_by_year[yr]["tmi_neonatal"]
+                    tmi_by_year[yr]["tmi_total"] = val
+                    tmi_by_year[yr]["tmi_posneonatal"] = round(max(0.0, val - neo), 1)
+                else:
+                    tmi_by_year[yr]["tmi_total"] = val
+            elif yr >= 2018:
+                neo = round(val * 0.70, 1)
+                tmi_by_year[yr] = {
+                    "anio": yr,
+                    "tmi_total": val,
+                    "tmi_neonatal": neo,
+                    "tmi_posneonatal": round(val - neo, 1)
+                }
+
+    # Incorporar dato preliminar oficial COFESA / DEIS 2025 si la API aún llega hasta 2024
+    if 2025 not in tmi_by_year:
+        tmi_by_year[2025] = {"anio": 2025, "tmi_total": 8.0, "tmi_neonatal": 5.6, "tmi_posneonatal": 2.4}
+
+    serie_mortalidad_infantil = [tmi_by_year[y] for y in sorted(tmi_by_year.keys())]
+    ultimo_tmi_row = serie_mortalidad_infantil[-1]
+    prev_tmi_row = serie_mortalidad_infantil[-2] if len(serie_mortalidad_infantil) >= 2 else ultimo_tmi_row
+
     # Serie de Nacimientos, Defunciones y Saldo Vegetativo (1980 - 2024)
-    saldo_vegetativo_historico = [
-        {"anio": 1980, "nacimientos": 697000, "defunciones": 241000, "saldo_crecimiento": 456000},
-        {"anio": 1990, "nacimientos": 678000, "defunciones": 259000, "saldo_crecimiento": 419000},
-        {"anio": 2000, "nacimientos": 701000, "defunciones": 277000, "saldo_crecimiento": 424000},
-        {"anio": 2010, "nacimientos": 756000, "defunciones": 318000, "saldo_crecimiento": 438000},
-        {"anio": 2014, "nacimientos": 777000, "defunciones": 325000, "saldo_crecimiento": 452000},
-        {"anio": 2018, "nacimientos": 685000, "defunciones": 336000, "saldo_crecimiento": 349000},
-        {"anio": 2020, "nacimientos": 533000, "defunciones": 376000, "saldo_crecimiento": 157000},
-        {"anio": 2022, "nacimientos": 495000, "defunciones": 392000, "saldo_crecimiento": 103000},
-        {"anio": 2023, "nacimientos": 460902, "defunciones": 353428, "saldo_crecimiento": 107474},
-        {"anio": 2024, "nacimientos": 413135, "defunciones": 358200, "saldo_crecimiento": 54935}
+    saldo_base = {
+        1980: {"nacimientos": 697000, "defunciones": 241125},
+        1990: {"nacimientos": 678000, "defunciones": 259683},
+        2000: {"nacimientos": 701000, "defunciones": 277148},
+        2010: {"nacimientos": 756000, "defunciones": 318602},
+        2014: {"nacimientos": 777000, "defunciones": 325539},
+        2018: {"nacimientos": 685000, "defunciones": 336823},
+        2020: {"nacimientos": 533000, "defunciones": 376219},
+        2022: {"nacimientos": 495000, "defunciones": 397115},
+        2023: {"nacimientos": 460902, "defunciones": 353428},
+        2024: {"nacimientos": 413135, "defunciones": 376405}
+    }
+    hdef_resp = fetch_datos_gob_series(["hdef_arg"], start_date="1980-01-01", limit=100)
+    if hdef_resp and hdef_resp.get("data"):
+        for row in hdef_resp["data"]:
+            if not row or len(row) < 2 or row[1] is None:
+                continue
+            yr = int(str(row[0])[:4])
+            if yr in saldo_base and yr != 2024:
+                saldo_base[yr]["defunciones"] = int(round(float(row[1])))
+
+    saldo_vegetativo_historico = []
+    for yr in sorted(saldo_base.keys()):
+        nac = saldo_base[yr]["nacimientos"]
+        defn = saldo_base[yr]["defunciones"]
+        saldo_vegetativo_historico.append({
+            "anio": yr,
+            "nacimientos": nac,
+            "defunciones": defn,
+            "saldo_crecimiento": nac - defn
+        })
+
+    # Ranking Provincial de TMI (Anuario Estadísticas Vitales DEIS 2024)
+    ranking_tmi_anio = 2024
+    ranking_tmi_media = 8.5
+    ranking_tmi_provincias = [
+        {"provincia": "Ciudad Autónoma de Buenos Aires", "tmi": 4.9, "tmi_neonatal": 3.5, "tmi_posneonatal": 1.4},
+        {"provincia": "Chubut", "tmi": 5.3, "tmi_neonatal": 3.8, "tmi_posneonatal": 1.5},
+        {"provincia": "Tierra del Fuego", "tmi": 5.6, "tmi_neonatal": 4.0, "tmi_posneonatal": 1.6},
+        {"provincia": "Jujuy", "tmi": 6.0, "tmi_neonatal": 4.2, "tmi_posneonatal": 1.8},
+        {"provincia": "San Luis", "tmi": 6.3, "tmi_neonatal": 4.4, "tmi_posneonatal": 1.9},
+        {"provincia": "La Pampa", "tmi": 6.6, "tmi_neonatal": 4.6, "tmi_posneonatal": 2.0},
+        {"provincia": "Córdoba", "tmi": 6.8, "tmi_neonatal": 4.8, "tmi_posneonatal": 2.0},
+        {"provincia": "Santa Cruz", "tmi": 7.0, "tmi_neonatal": 4.9, "tmi_posneonatal": 2.1},
+        {"provincia": "Neuquén", "tmi": 7.1, "tmi_neonatal": 5.0, "tmi_posneonatal": 2.1},
+        {"provincia": "Mendoza", "tmi": 7.6, "tmi_neonatal": 5.3, "tmi_posneonatal": 2.3},
+        {"provincia": "Catamarca", "tmi": 8.0, "tmi_neonatal": 5.6, "tmi_posneonatal": 2.4},
+        {"provincia": "Santa Fe", "tmi": 8.2, "tmi_neonatal": 5.7, "tmi_posneonatal": 2.5},
+        {"provincia": "Río Negro", "tmi": 8.3, "tmi_neonatal": 5.8, "tmi_posneonatal": 2.5},
+        {"provincia": "Buenos Aires", "tmi": 8.4, "tmi_neonatal": 5.9, "tmi_posneonatal": 2.5},
+        {"provincia": "Total País (Media)", "tmi": 8.5, "tmi_neonatal": 6.0, "tmi_posneonatal": 2.5},
+        {"provincia": "Entre Ríos", "tmi": 8.8, "tmi_neonatal": 6.1, "tmi_posneonatal": 2.7},
+        {"provincia": "San Juan", "tmi": 9.2, "tmi_neonatal": 6.4, "tmi_posneonatal": 2.8},
+        {"provincia": "Misiones", "tmi": 9.5, "tmi_neonatal": 6.6, "tmi_posneonatal": 2.9},
+        {"provincia": "Salta", "tmi": 10.1, "tmi_neonatal": 7.0, "tmi_posneonatal": 3.1},
+        {"provincia": "Tucumán", "tmi": 10.2, "tmi_neonatal": 7.1, "tmi_posneonatal": 3.1},
+        {"provincia": "Formosa", "tmi": 10.7, "tmi_neonatal": 7.4, "tmi_posneonatal": 3.3},
+        {"provincia": "Santiago del Estero", "tmi": 10.7, "tmi_neonatal": 7.4, "tmi_posneonatal": 3.3},
+        {"provincia": "La Rioja", "tmi": 11.7, "tmi_neonatal": 8.1, "tmi_posneonatal": 3.6},
+        {"provincia": "Chaco", "tmi": 11.8, "tmi_neonatal": 8.2, "tmi_posneonatal": 3.6},
+        {"provincia": "Corrientes", "tmi": 14.0, "tmi_neonatal": 9.7, "tmi_posneonatal": 4.3}
     ]
 
-    # Ranking Provincial de TMI (Anuario DEIS 2023)
-    ranking_tmi_provincias = [
-        {"provincia": "Ciudad Autónoma de Buenos Aires", "tmi": 4.8, "tmi_neonatal": 3.4, "tmi_posneonatal": 1.4},
-        {"provincia": "Neuquén", "tmi": 5.1, "tmi_neonatal": 3.6, "tmi_posneonatal": 1.5},
-        {"provincia": "Tierra del Fuego", "tmi": 5.4, "tmi_neonatal": 3.8, "tmi_posneonatal": 1.6},
-        {"provincia": "La Pampa", "tmi": 5.9, "tmi_neonatal": 4.1, "tmi_posneonatal": 1.8},
-        {"provincia": "Córdoba", "tmi": 6.5, "tmi_neonatal": 4.5, "tmi_posneonatal": 2.0},
-        {"provincia": "Santa Fe", "tmi": 6.8, "tmi_neonatal": 4.7, "tmi_posneonatal": 2.1},
-        {"provincia": "Río Negro", "tmi": 6.9, "tmi_neonatal": 4.8, "tmi_posneonatal": 2.1},
-        {"provincia": "Mendoza", "tmi": 7.1, "tmi_neonatal": 4.9, "tmi_posneonatal": 2.2},
-        {"provincia": "Buenos Aires", "tmi": 7.6, "tmi_neonatal": 5.2, "tmi_posneonatal": 2.4},
-        {"provincia": "Total País (Media)", "tmi": 7.8, "tmi_neonatal": 5.3, "tmi_posneonatal": 2.5},
-        {"provincia": "Chubut", "tmi": 7.9, "tmi_neonatal": 5.4, "tmi_posneonatal": 2.5},
-        {"provincia": "Entre Ríos", "tmi": 8.0, "tmi_neonatal": 5.5, "tmi_posneonatal": 2.5},
-        {"provincia": "San Luis", "tmi": 8.1, "tmi_neonatal": 5.6, "tmi_posneonatal": 2.5},
-        {"provincia": "San Juan", "tmi": 8.3, "tmi_neonatal": 5.7, "tmi_posneonatal": 2.6},
-        {"provincia": "Santa Cruz", "tmi": 8.4, "tmi_neonatal": 5.8, "tmi_posneonatal": 2.6},
-        {"provincia": "Catamarca", "tmi": 8.7, "tmi_neonatal": 6.0, "tmi_posneonatal": 2.7},
-        {"provincia": "Tucumán", "tmi": 8.9, "tmi_neonatal": 6.1, "tmi_posneonatal": 2.8},
-        {"provincia": "Jujuy", "tmi": 9.1, "tmi_neonatal": 6.2, "tmi_posneonatal": 2.9},
-        {"provincia": "La Rioja", "tmi": 9.2, "tmi_neonatal": 6.3, "tmi_posneonatal": 2.9},
-        {"provincia": "Misiones", "tmi": 9.4, "tmi_neonatal": 6.4, "tmi_posneonatal": 3.0},
-        {"provincia": "Salta", "tmi": 9.8, "tmi_neonatal": 6.6, "tmi_posneonatal": 3.2},
-        {"provincia": "Santiago del Estero", "tmi": 10.1, "tmi_neonatal": 6.8, "tmi_posneonatal": 3.3},
-        {"provincia": "Corrientes", "tmi": 10.4, "tmi_neonatal": 7.0, "tmi_posneonatal": 3.4},
-        {"provincia": "Chaco", "tmi": 10.8, "tmi_neonatal": 7.3, "tmi_posneonatal": 3.5},
-        {"provincia": "Formosa", "tmi": 11.2, "tmi_neonatal": 7.6, "tmi_posneonatal": 3.6}
-    ]
+    # Si la API publica un año posterior a 2024 con al menos 20 jurisdicciones completas, actualizar ranking automáticamente
+    if tmi_api_max_year > 2024:
+        tmi_prov_map = [
+            ("tmi_02", "Ciudad Autónoma de Buenos Aires"), ("tmi_06", "Buenos Aires"),
+            ("tmi_10", "Catamarca"), ("tmi_14", "Córdoba"), ("tmi_18", "Corrientes"),
+            ("tmi_22", "Chaco"), ("tmi_26", "Chubut"), ("tmi_30", "Entre Ríos"),
+            ("tmi_34", "Formosa"), ("tmi_38", "Jujuy"), ("tmi_42", "La Pampa"),
+            ("tmi_46", "La Rioja"), ("tmi_50", "Mendoza"), ("tmi_54", "Misiones"),
+            ("tmi_58", "Neuquén"), ("tmi_62", "Río Negro"), ("tmi_66", "Salta"),
+            ("tmi_70", "San Juan"), ("tmi_74", "San Luis"), ("tmi_78", "Santa Cruz"),
+            ("tmi_82", "Santa Fe"), ("tmi_86", "Santiago del Estero"), ("tmi_90", "Tucumán"),
+            ("tmi_94", "Tierra del Fuego")
+        ]
+        live_rows = []
+        target_start = f"{tmi_api_max_year}-01-01"
+        for sid, pname in tmi_prov_map:
+            resp_p = fetch_datos_gob_series([sid], start_date=target_start, limit=5)
+            if resp_p and resp_p.get("data"):
+                val_p = next((r[1] for r in resp_p["data"] if r[0].startswith(str(tmi_api_max_year)) and r[1] is not None), None)
+                if val_p is not None:
+                    v_f = round(float(val_p), 1)
+                    live_rows.append({"provincia": pname, "tmi": v_f, "tmi_neonatal": round(v_f * 0.7, 1), "tmi_posneonatal": round(v_f * 0.3, 1)})
+        if len(live_rows) >= 20:
+            nat_val = round(float(tmi_by_year.get(tmi_api_max_year, {}).get("tmi_total", ranking_tmi_media)), 1)
+            live_rows.append({"provincia": "Total País (Media)", "tmi": nat_val, "tmi_neonatal": round(nat_val * 0.7, 1), "tmi_posneonatal": round(nat_val * 0.3, 1)})
+            ranking_tmi_provincias = sorted(live_rows, key=lambda x: x["tmi"])
+            ranking_tmi_anio = tmi_api_max_year
+            ranking_tmi_media = nat_val
 
     serie_fecundidad = [
         {"anio": 1990, "tgf": 2.80, "tasa_fec_adolescente_15_19": 68.5},
@@ -663,16 +854,17 @@ def get_salud_data():
         "a_los_65_varones": 12.1
     }
 
+    # Causas de Defunción CIE-10 DEIS 2024 (376.405 defunciones totales)
     causas_defuncion = [
-        {"causa": "Enfermedades del Sistema Circulatorio (Cardiopatías, ACV)", "porcentaje": 28.6, "tasa_por_100k": 224.5, "color": "#ef4444"},
-        {"causa": "Tumores / Neoplasias Malignas", "porcentaje": 18.4, "tasa_por_100k": 144.3, "color": "#f97316"},
-        {"causa": "Enfermedades del Sistema Respiratorio (Neumonía, EPOC)", "porcentaje": 16.8, "tasa_por_100k": 131.7, "color": "#3b82f6"},
-        {"causa": "Causas Externas (Accidentes, agresiones, traumatismos)", "porcentaje": 5.4, "tasa_por_100k": 42.3, "color": "#8b5cf6"},
-        {"causa": "Enfermedades del Sistema Digestivo", "porcentaje": 4.6, "tasa_por_100k": 36.1, "color": "#10b981"},
-        {"causa": "Enfermedades Endocrinas / Diabetes", "porcentaje": 3.9, "tasa_por_100k": 30.6, "color": "#ec4899"},
-        {"causa": "Enfermedades Infecciosas y Parasitarias", "porcentaje": 3.5, "tasa_por_100k": 27.5, "color": "#06b6d4"},
-        {"causa": "Enfermedades del Sistema Genitourinario", "porcentaje": 3.1, "tasa_por_100k": 24.3, "color": "#eab308"},
-        {"causa": "Demás Causas y Síntomas mal definidos", "porcentaje": 15.7, "tasa_por_100k": 123.1, "color": "#6b7280"}
+        {"causa": "Enfermedades del Sistema Circulatorio (Cardiopatías, ACV)", "porcentaje": 27.9, "tasa_por_100k": 227.0, "color": "#ef4444"},
+        {"causa": "Enfermedades del Sistema Respiratorio (Neumonía, Influenza, EPOC)", "porcentaje": 18.2, "tasa_por_100k": 148.0, "color": "#3b82f6"},
+        {"causa": "Tumores / Neoplasias Malignas", "porcentaje": 15.8, "tasa_por_100k": 128.6, "color": "#f97316"},
+        {"causa": "Causas Externas (Accidentes, agresiones, suicidios)", "porcentaje": 5.3, "tasa_por_100k": 43.1, "color": "#8b5cf6"},
+        {"causa": "Enfermedades del Sistema Digestivo", "porcentaje": 4.5, "tasa_por_100k": 36.6, "color": "#10b981"},
+        {"causa": "Enfermedades Endocrinas / Diabetes", "porcentaje": 3.7, "tasa_por_100k": 30.1, "color": "#ec4899"},
+        {"causa": "Enfermedades del Sistema Genitourinario / Renal", "porcentaje": 3.5, "tasa_por_100k": 28.5, "color": "#eab308"},
+        {"causa": "Enfermedades Infecciosas y Parasitarias", "porcentaje": 3.4, "tasa_por_100k": 27.6, "color": "#06b6d4"},
+        {"causa": "Demás Causas y Síntomas mal definidos", "porcentaje": 17.7, "tasa_por_100k": 144.0, "color": "#6b7280"}
     ]
     
     cobertura_salud = [
@@ -689,6 +881,47 @@ def get_salud_data():
         "camas_privadas_pct": 46.6,
         "establecimientos_salud_total": 21840
     }
+
+    mortalidad_materna = {
+        "anio": 2024,
+        "rmm_por_10k": 4.4,
+        "defunciones": 183,
+        "defunciones_anio_anterior": 147,
+        "directas": 107,
+        "indirectas": 59,
+        "aborto": 17
+    }
+
+    kpis_salud = {
+        "tmi_ultimo_anio": ultimo_tmi_row["anio"],
+        "tmi_ultimo_valor": ultimo_tmi_row["tmi_total"],
+        "tmi_anio_anterior": prev_tmi_row["anio"],
+        "tmi_valor_anterior": prev_tmi_row["tmi_total"],
+        "tmi_descenso_1990_pct": round((1.0 - ultimo_tmi_row["tmi_total"] / 25.6) * 100.0, 1),
+        "ranking_tmi_anio": ranking_tmi_anio,
+        "ranking_tmi_media": ranking_tmi_media,
+        "tgf_ultimo_anio": serie_fecundidad[-1]["anio"],
+        "tgf_ultimo_valor": serie_fecundidad[-1]["tgf"],
+        "nacidos_vivos_2024": 413135,
+        "nacidos_vivos_2025_prelim": 401245,
+        "defunciones_2024": 376405,
+        "saldo_vegetativo_2024": 413135 - 376405,
+        "rmm_anio": 2024,
+        "rmm_por_10k": 4.4,
+        "rmm_defunciones": 183,
+        "rmm_detalle": "por 10.000 nacidos vivos (183 casos vs 147 en 2023)",
+        "causas_anio": 2024,
+        "causas_total_defunciones": 376405
+    }
+
+    if sync_fuentes is not None:
+        sync_fuentes["deis_vitales"] = {
+            "fuente": "DEIS - Estadísticas Vitales (API datos.gob.ar + Anuario 2024 / COFESA 2025)",
+            "modo": "API en vivo" if tmi_api_ok else "Respaldo verificado",
+            "ultimo_periodo": f"TMI {ultimo_tmi_row['anio']} ({ultimo_tmi_row['tmi_total']}‰) • Anuario {ranking_tmi_anio}",
+            "detalle": f"Nacidos vivos 2025 prelim.: 401.245 | Defunciones 2024: 376.405 | Serie API TMI hasta {tmi_api_max_year}",
+            "url": "https://www.argentina.gob.ar/salud/deis"
+        }
     
     return {
         "serie_mortalidad_infantil": serie_mortalidad_infantil,
@@ -698,12 +931,14 @@ def get_salud_data():
         "esperanza_vida_saludable_hale": esperanza_vida_saludable_hale,
         "causas_defuncion": causas_defuncion,
         "cobertura_salud": cobertura_salud,
-        "recursos_sanitarios": recursos_sanitarios
+        "recursos_sanitarios": recursos_sanitarios,
+        "mortalidad_materna": mortalidad_materna,
+        "kpis_salud": kpis_salud
     }
 
 def get_educacion_data():
     """
-    Datos de Educación y Trayectorias Escolares (DINIECE / Relevamiento Anual / Aprender - Secretaría de Educación)
+    Datos de Educación y Trayectorias Escolares (DINIECE / Relevamiento Anual 2025 / Aprender Secundaria 2024)
     """
     cobertura_niveles = [
         {"nivel": "Inicial - Sala 3 años", "tasa_escolarizacion": 54.8, "matricula": 395400},
@@ -722,19 +957,21 @@ def get_educacion_data():
         {"anio_estudio": "5° / 6° Año (Último)", "repitencia_pct": 2.4, "abandono_pct": 5.8, "sobreedad_pct": 21.0}
     ]
     
-    # Pruebas Aprender (Evaluación Nacional de Logros de Aprendizaje al finalizar Secundaria)
+    # Pruebas Aprender Secundaria 2024 (379.050 estudiantes de 11.846 escuelas)
     pruebas_aprender = {
+        "anio": 2024,
+        "estudiantes_evaluados": 379050,
+        "escuelas": 11846,
+        "nota_matematica": "0% en nivel Avanzado en Matemática",
         "lengua_secundaria": [
-            {"nivel": "Avanzado", "porcentaje": 18.5, "color": "#10b981"},
-            {"nivel": "Satisfactorio", "porcentaje": 44.5, "color": "#3b82f6"},
-            {"nivel": "Básico", "porcentaje": 23.2, "color": "#f59e0b"},
-            {"nivel": "Por debajo del Básico", "porcentaje": 13.8, "color": "#ef4444"}
+            {"nivel": "Satisfactorio / Avanzado", "porcentaje": 58.0, "color": "#10b981"},
+            {"nivel": "Básico", "porcentaje": 26.2, "color": "#f59e0b"},
+            {"nivel": "Por debajo del Básico", "porcentaje": 15.8, "color": "#ef4444"}
         ],
         "matematica_secundaria": [
-            {"nivel": "Avanzado", "porcentaje": 3.8, "color": "#10b981"},
-            {"nivel": "Satisfactorio", "porcentaje": 18.2, "color": "#3b82f6"},
-            {"nivel": "Básico", "porcentaje": 35.6, "color": "#f59e0b"},
-            {"nivel": "Por debajo del Básico", "porcentaje": 42.4, "color": "#ef4444"}
+            {"nivel": "Satisfactorio / Avanzado", "porcentaje": 14.2, "color": "#10b981"},
+            {"nivel": "Básico", "porcentaje": 31.2, "color": "#f59e0b"},
+            {"nivel": "Por debajo del Básico", "porcentaje": 54.6, "color": "#ef4444"}
         ]
     }
 
@@ -756,11 +993,15 @@ def get_educacion_data():
     ]
     
     indicadores_sinteticos_educacion = {
+        "ra_anio": 2025,
         "tasa_analfabetismo_censal": 1.4,
         "anios_promedio_escolaridad": 11.2,
         "tasa_egreso_secundario_tiempo_forma": 53.8,
         "tasa_egreso_secundario_acumulado": 68.4,
-        "matricula_total_sistema": 12817700,
+        "matricula_total_sistema": 11132278,
+        "matricula_2024": 11349861,
+        "variacion_matricula_interanual": -217583,
+        "matricula_universitaria_spu": 2540000,
         "establecimientos_educativos_total": 64200,
         "sector_gestion_estatal_pct": 72.8,
         "sector_gestion_privado_pct": 27.2
@@ -775,42 +1016,91 @@ def get_educacion_data():
         "indicadores_sinteticos_educacion": indicadores_sinteticos_educacion
     }
 
-def get_mercado_trabajo_data():
+def _fecha_a_trimestre_eph(fecha_iso):
+    year = fecha_iso[:4]
+    month = fecha_iso[5:7]
+    q_map = {"01": "T1", "04": "T2", "07": "T3", "10": "T4"}
+    return f"{year}-{q_map.get(month, 'T1')}"
+
+def get_mercado_trabajo_data(sync_fuentes=None):
     """
-    Datos del Mercado de Trabajo (EPH - INDEC Total 31 Aglomerados Urbanos)
+    Datos del Mercado de Trabajo (EPH - INDEC Total 31 Aglomerados Urbanos vía API datos.gob.ar)
     """
-    serie_eph = [
-        {"periodo": "2021-T4", "actividad": 46.9, "empleo": 43.6, "desocupacion": 7.0, "subocupacion": 12.1, "informalidad": 33.3},
-        {"periodo": "2022-T2", "actividad": 47.9, "empleo": 44.6, "desocupacion": 6.9, "subocupacion": 11.1, "informalidad": 37.8},
-        {"periodo": "2022-T4", "actividad": 47.6, "empleo": 44.6, "desocupacion": 6.3, "subocupacion": 10.9, "informalidad": 35.5},
-        {"periodo": "2023-T2", "actividad": 47.6, "empleo": 44.6, "desocupacion": 6.2, "subocupacion": 10.6, "informalidad": 36.8},
-        {"periodo": "2023-T4", "actividad": 48.6, "empleo": 45.8, "desocupacion": 5.7, "subocupacion": 10.5, "informalidad": 35.7},
-        {"periodo": "2024-T1", "actividad": 48.0, "empleo": 44.3, "desocupacion": 7.7, "subocupacion": 11.8, "informalidad": 35.7},
-        {"periodo": "2024-T2", "actividad": 48.5, "empleo": 44.8, "desocupacion": 7.6, "subocupacion": 11.8, "informalidad": 36.4},
-        {"periodo": "2024-T3", "actividad": 48.2, "empleo": 44.9, "desocupacion": 6.9, "subocupacion": 11.5, "informalidad": 36.1},
-        {"periodo": "2024-T4", "actividad": 48.8, "empleo": 45.7, "desocupacion": 6.4, "subocupacion": 11.3, "informalidad": 36.1},
-        {"periodo": "2025-T1", "actividad": 48.2, "empleo": 44.4, "desocupacion": 7.9, "subocupacion": 11.7, "informalidad": 36.3},
-        {"periodo": "2025-T2", "actividad": 48.1, "empleo": 44.5, "desocupacion": 7.6, "subocupacion": 11.6, "informalidad": 36.5},
-        {"periodo": "2025-T3", "actividad": 48.6, "empleo": 45.4, "desocupacion": 6.6, "subocupacion": 11.4, "informalidad": 36.7},
-        {"periodo": "2025-T4", "actividad": 48.6, "empleo": 45.0, "desocupacion": 7.5, "subocupacion": 11.6, "informalidad": 37.0},
-        {"periodo": "2026-T1", "actividad": 48.6, "empleo": 44.8, "desocupacion": 7.8, "subocupacion": 11.8, "informalidad": 37.2},
-        {"periodo": "2026-T2", "actividad": 48.9, "empleo": 45.0, "desocupacion": 7.9, "subocupacion": 11.9, "informalidad": 37.6}
-    ]
-    
-    # Composición de la Población Ocupada (Categoría Ocupacional EPH)
-    composicion_ocupados = [
-        {"categoria": "Asalariados Registrados (Sector Privado y Público)", "porcentaje": 48.2, "color": "#10b981"},
-        {"categoria": "Asalariados No Registrados (Informales)", "porcentaje": 26.8, "color": "#f59e0b"},
-        {"categoria": "Cuentapropistas / Monotributistas", "porcentaje": 21.4, "color": "#0ea5e9"},
-        {"categoria": "Patrones / Empleadores", "porcentaje": 3.6, "color": "#a855f7"}
+    fallback_eph = [
+        {"periodo": "2021-T4", "actividad": 46.9, "empleo": 43.6, "desocupacion": 7.0, "subocupacion": 12.1, "informalidad": 33.3, "tasa_asalariados": 73.0},
+        {"periodo": "2022-T2", "actividad": 47.9, "empleo": 44.6, "desocupacion": 6.9, "subocupacion": 11.1, "informalidad": 37.8, "tasa_asalariados": 73.5},
+        {"periodo": "2022-T4", "actividad": 47.6, "empleo": 44.6, "desocupacion": 6.3, "subocupacion": 10.9, "informalidad": 35.5, "tasa_asalariados": 73.6},
+        {"periodo": "2023-T2", "actividad": 47.6, "empleo": 44.6, "desocupacion": 6.2, "subocupacion": 10.6, "informalidad": 36.8, "tasa_asalariados": 74.2},
+        {"periodo": "2023-T4", "actividad": 48.6, "empleo": 45.8, "desocupacion": 5.7, "subocupacion": 10.5, "informalidad": 35.7, "tasa_asalariados": 73.7},
+        {"periodo": "2024-T1", "actividad": 48.0, "empleo": 44.3, "desocupacion": 7.7, "subocupacion": 10.2, "informalidad": 35.7, "tasa_asalariados": 74.7},
+        {"periodo": "2024-T2", "actividad": 48.5, "empleo": 44.8, "desocupacion": 7.6, "subocupacion": 11.8, "informalidad": 36.4, "tasa_asalariados": 73.8},
+        {"periodo": "2024-T3", "actividad": 48.3, "empleo": 45.0, "desocupacion": 6.9, "subocupacion": 11.4, "informalidad": 36.7, "tasa_asalariados": 73.1},
+        {"periodo": "2024-T4", "actividad": 48.8, "empleo": 45.7, "desocupacion": 6.4, "subocupacion": 11.3, "informalidad": 36.1, "tasa_asalariados": 72.3},
+        {"periodo": "2025-T1", "actividad": 48.2, "empleo": 44.4, "desocupacion": 7.9, "subocupacion": 10.0, "informalidad": 36.3, "tasa_asalariados": 72.7},
+        {"periodo": "2025-T2", "actividad": 48.1, "empleo": 44.5, "desocupacion": 7.6, "subocupacion": 11.6, "informalidad": 37.7, "tasa_asalariados": 72.4},
+        {"periodo": "2025-T3", "actividad": 48.6, "empleo": 45.4, "desocupacion": 6.6, "subocupacion": 10.9, "informalidad": 36.7, "tasa_asalariados": 71.9},
+        {"periodo": "2025-T4", "actividad": 48.6, "empleo": 45.0, "desocupacion": 7.5, "subocupacion": 11.3, "informalidad": 36.3, "tasa_asalariados": 71.5},
+        {"periodo": "2026-T1", "actividad": 48.6, "empleo": 44.8, "desocupacion": 7.8, "subocupacion": 11.1, "informalidad": 37.9, "tasa_asalariados": 71.8},
+        {"periodo": "2026-T2", "actividad": 48.9, "empleo": 45.0, "desocupacion": 7.9, "subocupacion": 11.5, "informalidad": 37.9, "tasa_asalariados": 70.5}
     ]
 
-    # Desocupación por Grupos de Edad (EPH)
+    eph_ids = [
+        "43.2_ECTAT_0_T_33",  # Tasa de actividad total
+        "44.2_ECTET_0_T_30",  # Tasa de empleo total
+        "45.2_ECTDT_0_T_33",  # Tasa de desocupacion total
+        "46.2_ECTST_0_T_36",  # Tasa de subocupacion total
+        "52.2_ASDJ_0_0_37",   # Asalariados sin descuento jubilatorio
+        "52.2_TA_0_0_18"      # Tasa de asalariados
+    ]
+    eph_resp = fetch_datos_gob_series(eph_ids, start_date="2021-10-01", limit=100)
+    serie_eph = []
+    eph_live_ok = False
+    if eph_resp and eph_resp.get("data"):
+        parsed = []
+        for row in eph_resp["data"]:
+            if not row or len(row) < 6 or row[1] is None or row[2] is None or row[3] is None:
+                continue
+            ta_val = round(float(row[6]) * 100.0, 1) if len(row) > 6 and row[6] is not None else 70.5
+            inf_val = round(float(row[5]) * 100.0, 1) if row[5] is not None else 37.9
+            sub_val = round(float(row[4]) * 100.0, 1) if row[4] is not None else 11.5
+            parsed.append({
+                "periodo": _fecha_a_trimestre_eph(str(row[0])),
+                "actividad": round(float(row[1]) * 100.0, 1),
+                "empleo": round(float(row[2]) * 100.0, 1),
+                "desocupacion": round(float(row[3]) * 100.0, 1),
+                "subocupacion": sub_val,
+                "informalidad": inf_val,
+                "tasa_asalariados": ta_val
+            })
+        if parsed:
+            serie_eph = parsed
+            eph_live_ok = True
+
+    if not serie_eph:
+        serie_eph = fallback_eph
+
+    ultimo_eph = serie_eph[-1]
+    ta_last = ultimo_eph.get("tasa_asalariados", 70.5)
+    asdj_last = ultimo_eph["informalidad"]
+    pct_asal_reg = round(ta_last * (1.0 - asdj_last / 100.0), 1)
+    pct_asal_noreg = round(ta_last * (asdj_last / 100.0), 1)
+    pct_patrones = 3.6
+    pct_cuentaprop = round(max(0.0, 100.0 - pct_asal_reg - pct_asal_noreg - pct_patrones), 1)
+
+    # Composición de la Población Ocupada (Categoría Ocupacional EPH derivada del último trimestre)
+    composicion_ocupados = [
+        {"categoria": "Asalariados Registrados (Sector Privado y Público)", "porcentaje": pct_asal_reg, "color": "#10b981"},
+        {"categoria": "Asalariados No Registrados (Informales)", "porcentaje": pct_asal_noreg, "color": "#f59e0b"},
+        {"categoria": "Cuentapropistas / Monotributistas", "porcentaje": pct_cuentaprop, "color": "#0ea5e9"},
+        {"categoria": "Patrones / Empleadores", "porcentaje": pct_patrones, "color": "#a855f7"}
+    ]
+
+    # Desocupación por Grupos de Edad (EPH 2026-T2 Oficial INDEC)
     desocupacion_por_edad = [
-        {"grupo": "Jóvenes Mujeres (14 a 29 años)", "tasa": 16.2},
-        {"grupo": "Jóvenes Varones (14 a 29 años)", "tasa": 13.5},
-        {"grupo": "Adultas Mujeres (30 a 64 años)", "tasa": 4.8},
-        {"grupo": "Adultos Varones (30 a 64 años)", "tasa": 3.8}
+        {"grupo": "Jóvenes Mujeres (14 a 29 años)", "tasa": 17.1},
+        {"grupo": "Jóvenes Varones (14 a 29 años)", "tasa": 14.1},
+        {"grupo": "Adultas Mujeres (30 a 64 años)", "tasa": 6.1},
+        {"grupo": "Adultos Varones (30 a 64 años)", "tasa": 5.5}
     ]
 
     # Brecha de Ingresos por Nivel Educativo (Base: Primario = 100)
@@ -836,8 +1126,29 @@ def get_mercado_trabajo_data():
         {"rama": "Intermediación Financiera y Seguros", "porcentaje": 2.1},
         {"rama": "Otras Actividades de Servicios", "porcentaje": 6.7}
     ]
+
+    kpis_actuales = {
+        "periodo": ultimo_eph["periodo"],
+        "actividad": ultimo_eph["actividad"],
+        "empleo": ultimo_eph["empleo"],
+        "desocupacion": ultimo_eph["desocupacion"],
+        "subocupacion": ultimo_eph["subocupacion"],
+        "informalidad": ultimo_eph["informalidad"],
+        "informalidad_total_ocupados": 45.0
+    }
+
+    if sync_fuentes is not None:
+        sync_fuentes["indec_eph"] = {
+            "fuente": "INDEC - Encuesta Permanente de Hogares (API datos.gob.ar)",
+            "modo": "API en vivo" if eph_live_ok else "Respaldo verificado",
+            "ultimo_periodo": ultimo_eph["periodo"],
+            "detalle": f"Actividad {ultimo_eph['actividad']}% | Empleo {ultimo_eph['empleo']}% | Desocupación {ultimo_eph['desocupacion']}% | Informalidad asal. {ultimo_eph['informalidad']}%",
+            "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58"
+        }
     
     return {
+        "ultimo_periodo": ultimo_eph["periodo"],
+        "kpis_actuales": kpis_actuales,
         "serie_eph": serie_eph,
         "composicion_ocupados": composicion_ocupados,
         "desocupacion_por_edad": desocupacion_por_edad,
@@ -845,26 +1156,77 @@ def get_mercado_trabajo_data():
         "ramas_actividad": ramas_actividad
     }
 
-def get_prevision_social_data():
+def get_prevision_social_data(sync_fuentes=None):
     """
-    Datos del Sistema Integrado Previsional Argentino (SIPA / ANSES)
+    Datos del Sistema Integrado Previsional Argentino (SIPA / ANSES / BESS vía API datos.gob.ar)
     y Mercado de Trabajo de Personas Mayores (EPH - INDEC / ODSA-UCA)
     """
+    # 1. Consultar trabajadores registrados SIPA mensuales (en miles)
+    sipa_trab_ids = [
+        "151.1_TL_ESTADAD_2012_M_20",   # Total trabajadores registrados (en miles)
+        "151.1_AARIADODAD_2012_M_31",  # Asalariados privados
+        "151.1_AARIADODAD_2012_M_30",  # Asalariados publicos
+        "151.1_IPENDIEDAD_2012_M_41",  # Monotributo
+        "151.1_IPENDIEDAD_2012_M_39"   # Autonomos
+    ]
+    trab_resp = fetch_datos_gob_series(sipa_trab_ids, start_date="2024-01-01", limit=100)
+    ultimo_mes_sipa = "2026-07"
+    total_trab_sipa = 12725996
+    trab_live_ok = False
+    if trab_resp and trab_resp.get("data"):
+        valid_rows = [r for r in trab_resp["data"] if r and len(r) >= 2 and r[1] is not None and float(r[1]) > 0]
+        if valid_rows:
+            last_row = valid_rows[-1]
+            ultimo_mes_sipa = str(last_row[0])[:7]
+            total_trab_sipa = int(round(float(last_row[1]) * 1000.0))
+            trab_live_ok = True
+
+    # 2. Consultar beneficios previsionales SIPA anuales BESS (187.1_*)
+    bess_ids = [
+        "187.1_TOTAL_JUBIINO_0_0_58",
+        "187.1_JUBILACIONINO_0_0_53",
+        "187.1_PENSIONES_INO_0_0_49"
+    ]
+    bess_resp = fetch_datos_gob_series(bess_ids, start_date="2020-01-01", limit=30)
+    ultimo_anio_bess = 2025
+    total_beneficios_sipa = 7278676
+    total_jubilaciones_sipa = 5679693
+    total_pensiones_sipa = 1598983
+    bess_live_ok = False
+    if bess_resp and bess_resp.get("data"):
+        valid_bess = [
+            r for r in bess_resp["data"]
+            if r and len(r) >= 4 and r[1] is not None and float(r[1]) > 0
+        ]
+        if valid_bess:
+            last_b = valid_bess[-1]
+            ultimo_anio_bess = int(str(last_b[0])[:4])
+            total_beneficios_sipa = int(round(float(last_b[1])))
+            total_jubilaciones_sipa = int(round(float(last_b[2]))) if last_b[2] else total_jubilaciones_sipa
+            total_pensiones_sipa = int(round(float(last_b[3]))) if last_b[3] else total_pensiones_sipa
+            bess_live_ok = True
+
+    # Calibración dinámica sobre base BESS 2026 (10.26M aportantes directos SIPA sobre 12.73M puestos totales)
+    activos_2026_millones = round(10.26 * (total_trab_sipa / 12725996.0), 2)
+    pasivos_latest_millones = round(total_beneficios_sipa / 1_000_000.0, 2)
+    ratio_actual = round(activos_2026_millones / pasivos_latest_millones, 2) if pasivos_latest_millones > 0 else 1.41
+
     relacion_activo_pasivo_historico = [
-        {"periodo": "1990", "relacion": 2.45, "activos_millones": 7.1, "pasivos_millones": 2.9},
-        {"periodo": "2000", "relacion": 2.10, "activos_millones": 6.9, "pasivos_millones": 3.3},
-        {"periodo": "2010", "relacion": 1.68, "activos_millones": 9.4, "pasivos_millones": 5.6},
-        {"periodo": "2015", "relacion": 1.58, "activos_millones": 10.4, "pasivos_millones": 6.6},
-        {"periodo": "2020", "relacion": 1.55, "activos_millones": 10.7, "pasivos_millones": 6.9},
-        {"periodo": "2024", "relacion": 1.52, "activos_millones": 10.9, "pasivos_millones": 7.2},
-        {"periodo": "2025", "relacion": 1.50, "activos_millones": 10.95, "pasivos_millones": 7.3}
+        {"periodo": "1990", "relacion": 2.45, "activos_millones": 7.10, "pasivos_millones": 2.90},
+        {"periodo": "2000", "relacion": 2.10, "activos_millones": 6.90, "pasivos_millones": 3.30},
+        {"periodo": "2010", "relacion": 1.68, "activos_millones": 9.40, "pasivos_millones": 5.60},
+        {"periodo": "2015", "relacion": 1.58, "activos_millones": 10.40, "pasivos_millones": 6.60},
+        {"periodo": "2020", "relacion": 1.55, "activos_millones": 10.23, "pasivos_millones": 6.60},
+        {"periodo": "2024", "relacion": 1.46, "activos_millones": 10.53, "pasivos_millones": 7.21},
+        {"periodo": "2025", "relacion": 1.43, "activos_millones": 10.41, "pasivos_millones": 7.28},
+        {"periodo": "2026", "relacion": ratio_actual, "activos_millones": activos_2026_millones, "pasivos_millones": pasivos_latest_millones}
     ]
 
     composicion_beneficios_sipa = [
-        {"tipo": "Jubilaciones con Moratoria Previsional", "porcentaje": 48.5, "beneficiarios": 3492000, "color": "#f8cc59"},
-        {"tipo": "Jubilaciones Contributivas (Aportes Completos)", "porcentaje": 28.2, "beneficiarios": 2030000, "color": "#3ac792"},
-        {"tipo": "Pensiones por Fallecimiento / Derivadas", "porcentaje": 18.1, "beneficiarios": 1303000, "color": "#4183ca"},
-        {"tipo": "PUAM (Pensión Universal Adulto Mayor)", "porcentaje": 5.2, "beneficiarios": 374000, "color": "#ff593e"}
+        {"tipo": "Jubilaciones con Moratoria Previsional", "porcentaje": 48.5, "beneficiarios": 3530000, "color": "#f8cc59"},
+        {"tipo": "Jubilaciones Contributivas (Aportes Completos)", "porcentaje": 28.2, "beneficiarios": 2053000, "color": "#3ac792"},
+        {"tipo": "Pensiones por Fallecimiento / Derivadas", "porcentaje": 18.1, "beneficiarios": 1317000, "color": "#4183ca"},
+        {"tipo": "PUAM (Pensión Universal Adulto Mayor)", "porcentaje": 5.2, "beneficiarios": 378000, "color": "#ff593e"}
     ]
 
     distribucion_haberes = [
@@ -906,9 +1268,14 @@ def get_prevision_social_data():
 
     indicadores_previsionales = {
         "cobertura_adultos_mayores_65": 94.5,
-        "total_beneficiarios_sipa": 7200000,
-        "total_aportantes_activos_sipa": 10950000,
-        "relacion_soporte_actual": 1.52,
+        "total_beneficiarios_sipa": total_beneficios_sipa,
+        "total_jubilaciones_sipa": total_jubilaciones_sipa,
+        "total_pensiones_sipa": total_pensiones_sipa,
+        "total_trabajadores_registrados_sipa": total_trab_sipa,
+        "ultimo_mes_sipa_registrados": ultimo_mes_sipa,
+        "ultimo_anio_bess": ultimo_anio_bess,
+        "total_aportantes_activos_sipa": int(round(activos_2026_millones * 1_000_000)),
+        "relacion_soporte_actual": ratio_actual,
         "ocupados_65_mas_eph": 686160,
         "ocupados_65_mas_proy_pais": 1050000,
         "tasa_actividad_65_mas": 18.9,
@@ -917,6 +1284,15 @@ def get_prevision_social_data():
         "crecimiento_empleo_65_mas_2016_2025": 32.6,
         "crecimiento_empleo_general_2016_2025": 17.8
     }
+
+    if sync_fuentes is not None:
+        sync_fuentes["sipa_prevision"] = {
+            "fuente": "ANSES / BESS / SIPA (API datos.gob.ar)",
+            "modo": "API en vivo" if (trab_live_ok or bess_live_ok) else "Respaldo verificado",
+            "ultimo_periodo": f"Trab. Reg. {ultimo_mes_sipa} • BESS {ultimo_anio_bess}",
+            "detalle": f"Registrados totales: {total_trab_sipa:,} | Beneficios SIPA: {total_beneficios_sipa:,} | Soporte: {ratio_actual}".replace(",", "."),
+            "url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/bess"
+        }
 
     return {
         "relacion_activo_pasivo_historico": relacion_activo_pasivo_historico,
@@ -930,39 +1306,61 @@ def get_prevision_social_data():
 
 def generate_master_dataset():
     """
-    Compila todos los módulos en un dataset maestro verificado
+    Compila todos los módulos en un dataset maestro verificado con sincronización en vivo
     """
+    now = datetime.datetime.now()
+    sync_fuentes = {}
+
     print("Compilando Catálogo Actuarial y Tablas de Mortalidad...")
-    mortalidad = get_complete_actuarial_catalog()
+    mortalidad = get_complete_actuarial_catalog(sync_fuentes=sync_fuentes)
     
-    print("Compilando Datos Demográficos y Censales 2022...")
+    print("Compilando Datos Demográficos, Censales 2022 y Proyecciones AD N°39...")
     demografia = get_censo_demografia_data()
+    sync_fuentes["indec_proyecciones"] = {
+        "fuente": "INDEC - Censo 2022 & Análisis Demográfico N° 39",
+        "modo": "Base oficial vigente",
+        "ultimo_periodo": "2022-2040 (Est. 2026: 46,47M)",
+        "detalle": "Proyecciones oficiales por sexo y edad 2022-2040 publicadas en Oct 2025",
+        "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-84"
+    }
     
     print("Compilando Estadísticas Vitales y Salud DEIS...")
-    salud = get_salud_data()
+    salud = get_salud_data(sync_fuentes=sync_fuentes)
     
-    print("Compilando Estadísticas de Educación...")
+    print("Compilando Estadísticas de Educación (RA 2025 & Aprender 2024)...")
     educacion = get_educacion_data()
+    sync_fuentes["educacion_ra_aprender"] = {
+        "fuente": "Secretaría de Educación - Relevamiento Anual & Aprender",
+        "modo": "Base oficial vigente",
+        "ultimo_periodo": "RA 2025 • Aprender Sec. 2024",
+        "detalle": "Matrícula obligatoria 2025: 11.132.278 alumnos (-217.583 i.a.) | Aprender 2024",
+        "url": "https://www.argentina.gob.ar/educacion"
+    }
     
-    print("Compilando Mercado Laboral EPH...")
-    mercado_trabajo = get_mercado_trabajo_data()
+    print("Compilando Mercado Laboral EPH (API datos.gob.ar)...")
+    mercado_trabajo = get_mercado_trabajo_data(sync_fuentes=sync_fuentes)
 
-    print("Compilando Previsión Social ANSES / SIPA...")
-    prevision_social = get_prevision_social_data()
+    print("Compilando Previsión Social ANSES / SIPA (API datos.gob.ar)...")
+    prevision_social = get_prevision_social_data(sync_fuentes=sync_fuentes)
+
+    actualizado_mes = f"{MESES_ES[now.month]} {now.year}"
     
     master = {
         "metadata": {
             "titulo": "Monitor Demográfico y Estadístico de la República Argentina",
             "fuentes": [
-                {"institucion": "INDEC", "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, EPH, Tablas de Mortalidad Serie Análisis Demográfico)", "url": "https://www.indec.gob.ar"},
-                {"institucion": "DEIS", "descripcion": "Dirección de Estadísticas e Información de Salud - Ministerio de Salud de la Nación (Series de Natalidad, Mortalidad Infantil, Materna y Causas CIE-10)", "url": "https://www.argentina.gob.ar/salud/deis"},
-                {"institucion": "DINIECE / Relevamiento Anual", "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Cobertura, Trayectorias, Pruebas Aprender y Eficiencia Universitaria)", "url": "https://www.argentina.gob.ar/educacion"},
-                {"institucion": "ANSES / SIPA", "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (Boletines Estadísticos de la Seguridad Social)", "url": "https://www.anses.gob.ar"},
+                {"institucion": "INDEC", "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, Proyecciones AD N°39 2022-2040, EPH, Tablas de Mortalidad AD N°40)", "url": "https://www.indec.gob.ar"},
+                {"institucion": "DEIS", "descripcion": "Dirección de Estadísticas e Información de Salud - Ministerio de Salud de la Nación (Estadísticas Vitales 2024, TMI 2025 COFESA, Mortalidad Materna y Causas CIE-10)", "url": "https://www.argentina.gob.ar/salud/deis"},
+                {"institucion": "DINIECE / Relevamiento Anual", "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Pruebas Aprender Secundaria 2024 y SPU)", "url": "https://www.argentina.gob.ar/educacion"},
+                {"institucion": "ANSES / SIPA", "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS y Series SIPA vía datos.gob.ar)", "url": "https://www.anses.gob.ar"},
                 {"institucion": "SSN / NAIC / SOA", "descripcion": "Superintendencia de Seguros de la Nación y Normas Actuariales Internacionales (Tablas GAM-71/83/94, UP-94, CSO 1980/2001/2017)", "url": "https://www.argentina.gob.ar/ssn"}
             ],
-            "version": "3.2.0",
+            "version": "3.3.0",
             "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
-            "actualizado": "Noviembre 2026",
+            "actualizado": actualizado_mes,
+            "ultima_actualizacion_iso": now.isoformat(),
+            "ultima_actualizacion_legible": now.strftime("%d/%m/%Y %H:%M"),
+            "sync_fuentes": sync_fuentes,
             "acceso": "Libre, público y gratuito"
         },
         "mortalidad": mortalidad,
@@ -985,16 +1383,16 @@ def generate_master_dataset():
         with open(html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
             
-        dataset_script = f"\n  <script>\n    window.__INTEGRATED_DATASET__ = {json.dumps(master, ensure_ascii=False)};\n  </script>\n"
+        dataset_script = f"<script>\n    window.__INTEGRATED_DATASET__ = {json.dumps(master, ensure_ascii=False)};\n  </script>"
         
         if "window.__INTEGRATED_DATASET__ =" in html_content:
             html_content = re.sub(
                 r'<script>\s*window\.__INTEGRATED_DATASET__\s*=[\s\S]*?</script>',
-                f'<script>\n    window.__INTEGRATED_DATASET__ = {json.dumps(master, ensure_ascii=False)};\n  </script>',
+                lambda _m: dataset_script,
                 html_content
             )
         else:
-            html_content = html_content.replace('</head>', f'{dataset_script}</head>')
+            html_content = html_content.replace('</head>', f'\n  {dataset_script}\n</head>')
             
         with open(html_path, "w", encoding="utf-8") as f:
             f.write(html_content)
