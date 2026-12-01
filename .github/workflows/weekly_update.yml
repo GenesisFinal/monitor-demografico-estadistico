@@ -30,13 +30,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      - name: Ejecutar Chequeo y Actualización de Fuentes Oficiales
+      - name: Ejecutar Chequeo y Actualización en Vivo de Fuentes Oficiales
         run: |
           python auto_weekly_check_and_update.py
-
-      - name: Recompilar Dataset Maestro e index.html
-        run: |
-          python actualizar_demografia.py
 
       - name: Commit y Push de Cambios Automáticos
         run: |
