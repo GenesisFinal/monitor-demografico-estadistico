@@ -997,8 +997,8 @@
             <select id="ppuu-pago" onchange="updatePpuuModule()" class="w-full ls-subcard border border-slate-300 dark:border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 font-mono outline-none focus:border-ls-redVibrant">
               <option value="anual_adelantada" selected>Anual adelantada (äₓ — $1/año)</option>
               <option value="anual_vencida">Anual vencida (aₓ — $1/año)</option>
-              <option value="mensual_anual">Mensual adelantada (äₓ⁽¹²⁾ — $1/año)</option>
-              <option value="mensual_unitario">Mensual adelantada ($1/mes = 12·äₓ⁽¹²⁾)</option>
+              <option value="mensual_adelantada">Mensual adelantada ($1/mes = 12·äₓ⁽¹²⁾)</option>
+              <option value="mensual_vencida">Mensual vencida ($1/mes = 12·aₓ⁽¹²⁾)</option>
             </select>
           </div>
 
@@ -1056,7 +1056,7 @@
           Normal: <span class="font-mono">äₓ = ∑ vᵗ · ₜpₓ</span> •
           Temporaria n: <span class="font-mono">äₓ:ₙ̄ = ∑<sub>t&lt;n</sub> vᵗ · ₜpₓ</span> •
           Garantizada n: <span class="font-mono">ä<sub>n̄</sub> + ₙ|äₓ</span> •
-          Extensiva al r ∈ {70%, 100%}: <span class="font-mono">äₓ + r·(äᵧ − äₓᵧ)</span> bajo hipótesis de vidas independientes, tabla del sexo opuesto para el sucesor y supervivencia fraccional lineal (UDD) para pagos mensuales.
+          Extensiva al r ∈ {70%, 100%}: <span class="font-mono">äₓ + r·(äᵧ − äₓᵧ)</span> bajo hipótesis de vidas independientes y tabla del sexo opuesto para el sucesor. Para las modalidades mensuales (<span class="font-mono">$1/mes</span>) se emplea sumatoria exacta mes a mes bajo <strong>Distribución Uniforme de Defunciones (UDD)</strong> (<span class="font-mono">l<sub>x+j/12</sub> = lₓ − (j/12)·dₓ</span>) con descuento efectivo mensual <span class="font-mono">v<sup>j/12</sup> = (1+i)<sup>−j/12</sup></span>, en lugar de la aproximación clásica <span class="font-mono">(k−1)/(2k)</span>.
         </div>
       </div>
 
@@ -2612,10 +2612,10 @@
         let m = 1, s = 0, w = 1.0;
         if (payMode === 'anual_vencida') {
           m = 1; s = 1; w = 1.0;
-        } else if (payMode === 'mensual_anual') {
-          m = 12; s = 0; w = 1.0 / 12.0;
-        } else if (payMode === 'mensual_unitario') {
+        } else if (payMode === 'mensual_adelantada') {
           m = 12; s = 0; w = 1.0;
+        } else if (payMode === 'mensual_vencida') {
+          m = 12; s = 1; w = 1.0;
         }
 
         let normal = 0, temp10 = 0, temp20 = 0, gar10 = 0, gar20 = 0, ext70 = 0, ext100 = 0;
