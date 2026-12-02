@@ -1053,10 +1053,10 @@
         <!-- Nota Metodológica -->
         <div class="text-[11px] text-footnote ls-subcard/50 p-3 rounded-xl border border-slate-200 dark:border-white/10 leading-relaxed">
           <strong class="text-card-desc">Metodología actuarial:</strong>
-          Normal: <span class="font-mono">äₓ = ∑ vᵗ · ₜpₓ</span> •
-          Temporaria n: <span class="font-mono">äₓ:ₙ̄ = ∑<sub>t&lt;n</sub> vᵗ · ₜpₓ</span> •
-          Garantizada n: <span class="font-mono">ä<sub>n̄</sub> + ₙ|äₓ</span> •
-          Extensiva al r ∈ {70%, 100%}: <span class="font-mono">äₓ + r·(äᵧ − äₓᵧ)</span> bajo hipótesis de vidas independientes y tabla del sexo opuesto para el sucesor. Para las modalidades mensuales (<span class="font-mono">$1/mes</span>) se emplea sumatoria exacta mes a mes bajo <strong>Distribución Uniforme de Defunciones (UDD)</strong> (<span class="font-mono">l<sub>x+j/12</sub> = lₓ − (j/12)·dₓ</span>) con descuento efectivo mensual <span class="font-mono">v<sup>j/12</sup> = (1+i)<sup>−j/12</sup></span>, en lugar de la aproximación clásica <span class="font-mono">(k−1)/(2k)</span>.
+          Base anual adelantada: <span class="font-mono">äₓ = ∑ vᵗ · ₜpₓ</span>, <span class="font-mono">äₓ:ₙ̄ = ∑<sub>t&lt;n</sub> vᵗ · ₜpₓ</span>, <span class="font-mono">äₓ + r·(äᵧ − äₓᵧ)</span> (<span class="font-mono">r ∈ {70%, 100%}</span>, vidas independientes y sucesor del sexo opuesto).
+          Para las modalidades mensuales (<span class="font-mono">$1/mes</span>, <span class="font-mono">k = 12</span>) se aplica la fórmula de <strong>Woolhouse (k−1)/(2k) = 11/24</strong>:
+          Adelantada <span class="font-mono">12·(äₓ − 11/24)</span>, Temporaria <span class="font-mono">12·[äₓ:ₙ̄ − (11/24)·(1 − vⁿ·ₙpₓ)]</span>, Garantizada <span class="font-mono">ä<sub>12n̄|i₁₂</sub> + 12·(ₙ|äₓ − (11/24)·vⁿ·ₙpₓ)</span>;
+          y en Vencida: <span class="font-mono">12·(aₓ + 11/24) = 12·(äₓ − 13/24)</span>, Temporaria <span class="font-mono">12·[aₓ:ₙ̄ + (11/24)·(1 − vⁿ·ₙpₓ)]</span>, Garantizada <span class="font-mono">a<sub>12n̄|i₁₂</sub> + 12·(ₙ|aₓ + (11/24)·vⁿ·ₙpₓ)</span>.
         </div>
       </div>
 
@@ -2609,55 +2609,98 @@
         const ageY = suc.sucAge;
 
         const v = 1.0 / (1.0 + rateAnnual);
-        let m = 1, s = 0, w = 1.0;
-        if (payMode === 'anual_vencida') {
-          m = 1; s = 1; w = 1.0;
-        } else if (payMode === 'mensual_adelantada') {
-          m = 12; s = 0; w = 1.0;
-        } else if (payMode === 'mensual_vencida') {
-          m = 12; s = 1; w = 1.0;
-        }
 
-        let normal = 0, temp10 = 0, temp20 = 0, gar10 = 0, gar20 = 0, ext70 = 0, ext100 = 0;
-        const n10 = 10 * m;
-        const n20 = 20 * m;
-        const maxSingleK = Math.max(m * (101 - ageX) + s, n20 + s);
-
-        for (let k = s; k <= maxSingleK; k++) {
-          const t = k / m;
-          const disc = Math.pow(v, t);
+        let aDueNormal = 0, aDueTemp10 = 0, aDueTemp20 = 0;
+        const maxSingleT = Math.max(100 - ageX, 19);
+        for (let t = 0; t <= maxSingleT; t++) {
           const px = this.getSurvivalProb(tableX, ageX, t);
-          const in10 = (k < n10 + s);
-          const in20 = (k < n20 + s);
-
-          if (px > 0) {
-            normal += w * disc * px;
-          }
-          if (in10) {
-            temp10 += w * disc * px;
-            gar10 += w * disc;
-          } else if (px > 0) {
-            gar10 += w * disc * px;
-          }
-          if (in20) {
-            temp20 += w * disc * px;
-            gar20 += w * disc;
-          } else if (px > 0) {
-            gar20 += w * disc * px;
-          }
+          if (px <= 0 && t >= 20) break;
+          const disc = Math.pow(v, t);
+          if (px > 0) aDueNormal += disc * px;
+          if (t < 10 && px > 0) aDueTemp10 += disc * px;
+          if (t < 20 && px > 0) aDueTemp20 += disc * px;
         }
 
-        const maxJointK = m * (101 - Math.min(ageX, ageY)) + s;
-        for (let k = s; k <= maxJointK; k++) {
-          const t = k / m;
+        const p10 = this.getSurvivalProb(tableX, ageX, 10);
+        const p20 = this.getSurvivalProb(tableX, ageX, 20);
+        const v10p10 = Math.pow(v, 10) * p10;
+        const v20p20 = Math.pow(v, 20) * p20;
+
+        let aDueExt70 = 0, aDueExt100 = 0;
+        const maxJointT = 100 - Math.min(ageX, ageY);
+        for (let t = 0; t <= maxJointT; t++) {
           const px = this.getSurvivalProb(tableX, ageX, t);
           const py = this.getSurvivalProb(tableY, ageY, t);
           if (px <= 0 && py <= 0) break;
           const disc = Math.pow(v, t);
-          ext70 += w * disc * (px + 0.70 * (1.0 - px) * py);
-          ext100 += w * disc * (px + 1.00 * (1.0 - px) * py);
+          aDueExt70 += disc * (px + 0.70 * (1.0 - px) * py);
+          aDueExt100 += disc * (px + 1.00 * (1.0 - px) * py);
         }
 
+        const certDueAnnual = (n) => {
+          let sum = 0;
+          for (let t = 0; t < n; t++) sum += Math.pow(v, t);
+          return sum;
+        };
+        const certImmAnnual = (n) => {
+          let sum = 0;
+          for (let t = 1; t <= n; t++) sum += Math.pow(v, t);
+          return sum;
+        };
+        const certDueMonthly = (n) => {
+          let sum = 0;
+          for (let j = 0; j < 12 * n; j++) sum += Math.pow(v, j / 12.0);
+          return sum;
+        };
+        const certImmMonthly = (n) => {
+          let sum = 0;
+          for (let j = 1; j <= 12 * n; j++) sum += Math.pow(v, j / 12.0);
+          return sum;
+        };
+
+        if (payMode === 'anual_vencida') {
+          const normal = aDueNormal - 1.0;
+          const temp10 = aDueTemp10 - 1.0 + v10p10;
+          const temp20 = aDueTemp20 - 1.0 + v20p20;
+          const gar10 = certImmAnnual(10) + (normal - temp10);
+          const gar20 = certImmAnnual(20) + (normal - temp20);
+          const ext70 = aDueExt70 - 1.0;
+          const ext100 = aDueExt100 - 1.0;
+          return { normal, temp10, temp20, gar10, gar20, ext70, ext100, suc };
+        }
+
+        if (payMode === 'mensual_adelantada') {
+          const wCorr = 11.0 / 24.0;
+          const normal = 12.0 * (aDueNormal - wCorr);
+          const temp10 = 12.0 * (aDueTemp10 - wCorr * (1.0 - v10p10));
+          const temp20 = 12.0 * (aDueTemp20 - wCorr * (1.0 - v20p20));
+          const gar10 = certDueMonthly(10) + (normal - temp10);
+          const gar20 = certDueMonthly(20) + (normal - temp20);
+          const ext70 = 12.0 * (aDueExt70 - wCorr);
+          const ext100 = 12.0 * (aDueExt100 - wCorr);
+          return { normal, temp10, temp20, gar10, gar20, ext70, ext100, suc };
+        }
+
+        if (payMode === 'mensual_vencida') {
+          const wCorr = 11.0 / 24.0;
+          const normal = 12.0 * ((aDueNormal - 1.0) + wCorr);
+          const temp10 = 12.0 * ((aDueTemp10 - 1.0 + v10p10) + wCorr * (1.0 - v10p10));
+          const temp20 = 12.0 * ((aDueTemp20 - 1.0 + v20p20) + wCorr * (1.0 - v20p20));
+          const gar10 = certImmMonthly(10) + (normal - temp10);
+          const gar20 = certImmMonthly(20) + (normal - temp20);
+          const ext70 = 12.0 * ((aDueExt70 - 1.0) + wCorr);
+          const ext100 = 12.0 * ((aDueExt100 - 1.0) + wCorr);
+          return { normal, temp10, temp20, gar10, gar20, ext70, ext100, suc };
+        }
+
+        // anual_adelantada (default)
+        const normal = aDueNormal;
+        const temp10 = aDueTemp10;
+        const temp20 = aDueTemp20;
+        const gar10 = certDueAnnual(10) + (normal - temp10);
+        const gar20 = certDueAnnual(20) + (normal - temp20);
+        const ext70 = aDueExt70;
+        const ext100 = aDueExt100;
         return { normal, temp10, temp20, gar10, gar20, ext70, ext100, suc };
       },
 
