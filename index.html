@@ -954,6 +954,112 @@
         </div>
       </div>
 
+      <!-- Primas Puras Únicas Unitarias (PPUU) de Renta Vitalicia -->
+      <div id="modulo-ppuu-rentas" class="ls-card rounded-2xl p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-white/10">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <h3 class="text-sm font-bold text-main-heading">Primas Puras Únicas Unitarias (PPUU) de Renta Vitalicia</h3>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-ls-red/20 text-ls-red dark:text-ls-redCoral border border-ls-red/30">Cálculo Actuarial</span>
+            </div>
+            <p class="text-xs text-card-desc max-w-3xl">
+              Evalúa las 7 modalidades sobre las tablas seleccionadas en el <strong>Comparador Biométrico</strong> superior y calcula diferencias absolutas (Δ Abs.) y relativas (Δ Rel. %) respecto a la tabla base.
+              <span class="block mt-0.5 text-[11px] text-footnote">Sucesor de sexo contrario: varón siempre 2 años mayor que la mujer (y = x − 2 si titular varón; y = x + 2 si titular mujer; y = x en tablas unisex).</span>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="exportPpuuCSV()" class="flex items-center gap-1.5 px-3 py-1.5 bg-ls-redDark/80 hover:bg-ls-redDark border border-ls-red/40 text-ls-redCoral text-xs font-mono rounded-lg transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              <span>Exportar CSV</span>
+            </button>
+            <button onclick="toggleCardFullscreen(this)" title="Ampliar a pantalla completa" class="btn-chart-expand" aria-label="Ampliar a pantalla completa">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span>Ampliar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Controles Interactivos PPUU -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="ls-subcard p-3 rounded-xl border border-slate-200 dark:border-white/10">
+            <label for="ppuu-edad" class="block text-[10px] font-mono text-ls-red dark:text-ls-redCoral uppercase mb-1">Edad Titular (x)</label>
+            <input type="number" id="ppuu-edad" value="65" min="0" max="100" oninput="onPpuuAgeChange()" class="w-full ls-subcard border border-slate-300 dark:border-slate-700 text-xs rounded-lg px-3 py-1.5 text-center font-mono font-bold text-main-heading outline-none focus:border-ls-redVibrant">
+          </div>
+
+          <div class="ls-subcard p-3 rounded-xl border border-slate-200 dark:border-white/10">
+            <label for="ppuu-tasa" class="block text-[10px] font-mono text-ls-red dark:text-ls-redCoral uppercase mb-1">Tasa Técnica Anual (i %)</label>
+            <input type="number" id="ppuu-tasa" value="4.00" min="0" max="20" step="0.25" oninput="updatePpuuModule()" class="w-full ls-subcard border border-slate-300 dark:border-slate-700 text-xs rounded-lg px-3 py-1.5 text-center font-mono font-bold text-main-heading outline-none focus:border-ls-redVibrant">
+          </div>
+
+          <div class="ls-subcard p-3 rounded-xl border border-slate-200 dark:border-white/10">
+            <label for="ppuu-pago" class="block text-[10px] font-mono text-ls-red dark:text-ls-redCoral uppercase mb-1">Forma de Pago</label>
+            <select id="ppuu-pago" onchange="updatePpuuModule()" class="w-full ls-subcard border border-slate-300 dark:border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 font-mono outline-none focus:border-ls-redVibrant">
+              <option value="anual_adelantada" selected>Anual adelantada (äₓ — $1/año)</option>
+              <option value="anual_vencida">Anual vencida (aₓ — $1/año)</option>
+              <option value="mensual_anual">Mensual adelantada (äₓ⁽¹²⁾ — $1/año)</option>
+              <option value="mensual_unitario">Mensual adelantada ($1/mes = 12·äₓ⁽¹²⁾)</option>
+            </select>
+          </div>
+
+          <div class="ls-subcard p-3 rounded-xl border border-slate-200 dark:border-white/10">
+            <label for="ppuu-base-select" class="block text-[10px] font-mono text-ls-red dark:text-ls-redCoral uppercase mb-1">Tabla Base (Referencia Δ)</label>
+            <select id="ppuu-base-select" onchange="updatePpuuModule()" class="w-full ls-subcard border border-slate-300 dark:border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 font-mono outline-none focus:border-ls-redVibrant">
+              <!-- Poblado dinámicamente desde activeCompareTables -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Emparejamiento Titular / Sucesor por Tabla -->
+        <div id="ppuu-pairing-info" class="flex flex-wrap gap-2 text-[11px]">
+          <!-- Dynamic pairing chips -->
+        </div>
+
+        <!-- Tabla Comparativa PPUU + Diferencias Absolutas y Relativas -->
+        <div id="tabla-ppuu-container" class="overflow-x-auto border border-slate-200 dark:border-white/10 rounded-xl">
+          <table id="tabla-ppuu" class="w-full text-left text-xs num">
+            <thead id="tabla-ppuu-head" class="ls-subcard text-card-desc border-b border-slate-200 dark:border-slate-800">
+              <!-- Dynamic Headers -->
+            </thead>
+            <tbody id="tabla-ppuu-body" class="divide-y divide-slate-200/70 dark:divide-slate-800/60 text-card-desc">
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Gráfico Comparativo PPUU -->
+        <div class="ls-subcard/80 border border-slate-200 dark:border-white/10 rounded-xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h4 class="text-xs font-bold text-main-heading">Comparativo Gráfico de PPUU por Modalidad y Tabla</h4>
+              <p class="text-[11px] text-card-desc" id="ppuu-chart-subtitle">Comparación visual entre las tablas seleccionadas</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="exportChartAsPNG('chart-ppuu-comparativo', 'Comparativo PPUU de Rentas Vitalicias')" title="Capturar y guardar gráfico en imagen PNG" class="btn-chart-export" aria-label="Capturar gráfico en PNG">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <span>PNG</span>
+              </button>
+              <button onclick="toggleCardFullscreen(this)" title="Ampliar a pantalla completa" class="btn-chart-expand" aria-label="Ampliar a pantalla completa">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                <span>Ampliar</span>
+              </button>
+            </div>
+          </div>
+          <div class="h-72">
+            <canvas id="chart-ppuu-comparativo"></canvas>
+          </div>
+        </div>
+
+        <!-- Nota Metodológica -->
+        <div class="text-[11px] text-footnote ls-subcard/50 p-3 rounded-xl border border-slate-200 dark:border-white/10 leading-relaxed">
+          <strong class="text-card-desc">Metodología actuarial:</strong>
+          Normal: <span class="font-mono">äₓ = ∑ vᵗ · ₜpₓ</span> •
+          Temporaria n: <span class="font-mono">äₓ:ₙ̄ = ∑<sub>t&lt;n</sub> vᵗ · ₜpₓ</span> •
+          Garantizada n: <span class="font-mono">ä<sub>n̄</sub> + ₙ|äₓ</span> •
+          Extensiva al r ∈ {70%, 100%}: <span class="font-mono">äₓ + r·(äᵧ − äₓᵧ)</span> bajo hipótesis de vidas independientes, tabla del sexo opuesto para el sucesor y supervivencia fraccional lineal (UDD) para pagos mensuales.
+        </div>
+      </div>
+
       <!-- Tabla Biométrica Completa Edad por Edad (0 a 100) -->
       <div class="ls-card rounded-2xl p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2112,6 +2218,7 @@
         SectionPrevision?.chartRelacion
       ];
 
+      allChartObjects.push(...Object.values(charts));
       allChartObjects.forEach(ch => {
         if (ch && typeof ch.update === 'function') {
           try {
@@ -2169,23 +2276,25 @@
         'indec_2022_total': '#e20039',
         'indec_2010_total': '#64748b',
         'indec_2001_total': '#475569',
+        'iam_71_varones': '#06b6d4',
+        'iam_71_mujeres': '#ec4899',
         'gam_71_varones': '#f8cc59',
-        'gam_71_mujeres': '#facc15',
+        'gam_71_mujeres': '#eab308',
         'gam_83_varones': '#3ac792',
-        'gam_83_mujeres': '#3ac792',
+        'gam_83_mujeres': '#14b8a6',
         'gam_94_varones': '#4183ca',
-        'gam_94_mujeres': '#4183ca',
+        'gam_94_mujeres': '#6366f1',
         'up_94_total': '#38bdf8',
         'cso_1980_varones': '#ff593e',
         'cso_1980_mujeres': '#fb923c',
         'cso_2001_varones': '#b91f38',
         'cso_2001_mujeres': '#c084fc',
-        'cso_2017_varones': '#b91f38',
+        'cso_2017_varones': '#e11d48',
         'cso_2017_mujeres': '#a78bfa',
         'mi_85_invalidez': '#ef4444',
-        'chile_ine_total': '#e20039',
+        'chile_ine_total': '#f97316',
         'uruguay_ine_total': '#d97706',
-        'espana_ine_total': '#4183ca'
+        'espana_ine_total': '#0ea5e9'
       },
 
       init() {
@@ -2302,6 +2411,11 @@
             `;
             container.appendChild(card);
           });
+        }
+
+        const ppuuEdadInput = document.getElementById('ppuu-edad');
+        if (ppuuEdadInput && parseInt(ppuuEdadInput.value, 10) !== edad) {
+          ppuuEdadInput.value = String(edad);
         }
 
         const explorerSelect = document.getElementById('tabla-explorer-select');
@@ -2432,6 +2546,345 @@
             });
           }
         }
+        this.updatePpuuModule();
+      },
+
+      getSuccessorTableInfo(tableKey, ageX) {
+        const catalogo = DATA?.mortalidad?.catalogo || {};
+        let sucKey = tableKey;
+        let sucAge = ageX;
+        let sexLabel = 'Tabla Unisex (y = x)';
+        let isUnisex = true;
+
+        if (tableKey.endsWith('_varones')) {
+          const opp = tableKey.replace(/_varones$/, '_mujeres');
+          if (catalogo[opp]) {
+            sucKey = opp;
+            sucAge = Math.max(0, ageX - 2);
+            sexLabel = 'Titular Varón → Suc. Mujer';
+            isUnisex = false;
+          }
+        } else if (tableKey.endsWith('_mujeres')) {
+          const opp = tableKey.replace(/_mujeres$/, '_varones');
+          if (catalogo[opp]) {
+            sucKey = opp;
+            sucAge = Math.min(100, ageX + 2);
+            sexLabel = 'Titular Mujer → Suc. Varón';
+            isUnisex = false;
+          }
+        }
+
+        const sucMeta = catalogo[sucKey]?.metadata;
+        return {
+          sucKey,
+          sucName: sucMeta ? sucMeta.nombre : sucKey,
+          sucAge,
+          sexLabel,
+          isUnisex
+        };
+      },
+
+      getSurvivalProb(table, age, t) {
+        if (!table || !table.length) return 0;
+        const lAt = (u) => {
+          if (u <= 0) return table[0].lx;
+          const a = Math.floor(u);
+          const f = u - a;
+          if (a > 100) return 0;
+          if (a === 100) return table[100].lx * (1.0 - f);
+          const l0 = table[a]?.lx ?? 0;
+          const l1 = table[a + 1]?.lx ?? 0;
+          return l0 - f * (l0 - l1);
+        };
+        const lx0 = lAt(age);
+        if (lx0 <= 0) return 0;
+        return Math.max(0, lAt(age + t) / lx0);
+      },
+
+      computePpuuForTable(tableKey, ageX, rateAnnual, payMode) {
+        const catalogo = DATA?.mortalidad?.catalogo || {};
+        const tableX = catalogo[tableKey]?.tabla;
+        const suc = this.getSuccessorTableInfo(tableKey, ageX);
+        const tableY = catalogo[suc.sucKey]?.tabla;
+        const ageY = suc.sucAge;
+
+        const v = 1.0 / (1.0 + rateAnnual);
+        let m = 1, s = 0, w = 1.0;
+        if (payMode === 'anual_vencida') {
+          m = 1; s = 1; w = 1.0;
+        } else if (payMode === 'mensual_anual') {
+          m = 12; s = 0; w = 1.0 / 12.0;
+        } else if (payMode === 'mensual_unitario') {
+          m = 12; s = 0; w = 1.0;
+        }
+
+        let normal = 0, temp10 = 0, temp20 = 0, gar10 = 0, gar20 = 0, ext70 = 0, ext100 = 0;
+        const n10 = 10 * m;
+        const n20 = 20 * m;
+        const maxSingleK = Math.max(m * (101 - ageX) + s, n20 + s);
+
+        for (let k = s; k <= maxSingleK; k++) {
+          const t = k / m;
+          const disc = Math.pow(v, t);
+          const px = this.getSurvivalProb(tableX, ageX, t);
+          const in10 = (k < n10 + s);
+          const in20 = (k < n20 + s);
+
+          if (px > 0) {
+            normal += w * disc * px;
+          }
+          if (in10) {
+            temp10 += w * disc * px;
+            gar10 += w * disc;
+          } else if (px > 0) {
+            gar10 += w * disc * px;
+          }
+          if (in20) {
+            temp20 += w * disc * px;
+            gar20 += w * disc;
+          } else if (px > 0) {
+            gar20 += w * disc * px;
+          }
+        }
+
+        const maxJointK = m * (101 - Math.min(ageX, ageY)) + s;
+        for (let k = s; k <= maxJointK; k++) {
+          const t = k / m;
+          const px = this.getSurvivalProb(tableX, ageX, t);
+          const py = this.getSurvivalProb(tableY, ageY, t);
+          if (px <= 0 && py <= 0) break;
+          const disc = Math.pow(v, t);
+          ext70 += w * disc * (px + 0.70 * (1.0 - px) * py);
+          ext100 += w * disc * (px + 1.00 * (1.0 - px) * py);
+        }
+
+        return { normal, temp10, temp20, gar10, gar20, ext70, ext100, suc };
+      },
+
+      updatePpuuModule() {
+        if (!DATA?.mortalidad?.catalogo) return;
+        const catalogo = DATA.mortalidad.catalogo;
+        const activeKeys = (this.activeCompareTables || []).filter(k => Boolean(catalogo[k]));
+
+        const edadEl = document.getElementById('ppuu-edad');
+        const tasaEl = document.getElementById('ppuu-tasa');
+        const pagoEl = document.getElementById('ppuu-pago');
+        const baseSel = document.getElementById('ppuu-base-select');
+        const pairingEl = document.getElementById('ppuu-pairing-info');
+        const thead = document.getElementById('tabla-ppuu-head');
+        const tbody = document.getElementById('tabla-ppuu-body');
+        const subChart = document.getElementById('ppuu-chart-subtitle');
+
+        let ageX = parseInt(edadEl ? edadEl.value : '65', 10);
+        if (isNaN(ageX) || ageX < 0) ageX = 0;
+        if (ageX > 100) ageX = 100;
+
+        let ratePct = parseFloat(tasaEl ? tasaEl.value : '4.0');
+        if (isNaN(ratePct) || ratePct < 0) ratePct = 0;
+        if (ratePct > 20) ratePct = 20;
+        const rateAnnual = ratePct / 100.0;
+        const payMode = pagoEl ? pagoEl.value : 'anual_adelantada';
+
+        if (baseSel) {
+          const prevBase = baseSel.value;
+          baseSel.innerHTML = '';
+          activeKeys.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = catalogo[k].metadata.nombre;
+            baseSel.appendChild(opt);
+          });
+          if (activeKeys.includes(prevBase)) {
+            baseSel.value = prevBase;
+          } else if (activeKeys.length > 0) {
+            baseSel.value = activeKeys[0];
+          }
+        }
+
+        if (activeKeys.length === 0) {
+          if (pairingEl) pairingEl.innerHTML = '';
+          if (thead) thead.innerHTML = '';
+          if (tbody) {
+            tbody.innerHTML = '<tr><td class="py-6 px-4 text-center text-card-desc">Seleccione al menos una tabla en el <strong>Comparador Biométrico</strong> superior para calcular las PPUU.</td></tr>';
+          }
+          if (charts.ppuu) {
+            charts.ppuu.data.labels = [];
+            charts.ppuu.data.datasets = [];
+            charts.ppuu.update();
+          }
+          return;
+        }
+
+        const baseKey = (baseSel && activeKeys.includes(baseSel.value)) ? baseSel.value : activeKeys[0];
+        const otherKeys = activeKeys.filter(k => k !== baseKey);
+        const orderedKeys = [baseKey, ...otherKeys];
+
+        const resultsByKey = {};
+        orderedKeys.forEach(k => {
+          resultsByKey[k] = this.computePpuuForTable(k, ageX, rateAnnual, payMode);
+        });
+        this._lastPpuuSnapshot = { orderedKeys, baseKey, otherKeys, resultsByKey, ageX, ratePct, payMode };
+
+        if (pairingEl) {
+          pairingEl.innerHTML = '';
+          orderedKeys.forEach(k => {
+            const color = this.colors[k] || '#e20039';
+            const res = resultsByKey[k];
+            const isBase = k === baseKey;
+            const chip = document.createElement('div');
+            chip.className = `inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border ${isBase ? 'border-brand-500/60 bg-brand-500/10' : 'border-slate-200 dark:border-white/10 ls-subcard/70'}`;
+            chip.innerHTML = `
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${color}"></span>
+              <span class="font-semibold text-main-heading">${catalogo[k].metadata.nombre}${isBase ? ' (Base)' : ''}</span>
+              <span class="text-footnote font-mono">x=${ageX} → Suc: ${res.suc.sucName} (y=${res.suc.sucAge})</span>
+            `;
+            pairingEl.appendChild(chip);
+          });
+        }
+
+        const modalities = [
+          { id: 'normal', label: 'Renta Vitalicia Normal' },
+          { id: 'temp10', label: 'Renta Vitalicia Temporaria a 10 años' },
+          { id: 'temp20', label: 'Renta Vitalicia Temporaria a 20 años' },
+          { id: 'gar10', label: 'Renta Vitalicia Garantizada por 10 años' },
+          { id: 'gar20', label: 'Renta Vitalicia Garantizada por 20 años' },
+          { id: 'ext70', label: 'Renta Vitalicia Extensiva al 70% a Sucesor' },
+          { id: 'ext100', label: 'Renta Vitalicia Extensiva al 100% a Sucesor' }
+        ];
+
+        if (thead) {
+          let row1 = `<tr><th rowspan="${otherKeys.length > 0 ? 2 : 1}" class="py-2.5 px-3 font-semibold font-sans align-middle border-r border-slate-200 dark:border-slate-800">Modalidad de Renta Vitalicia</th>`;
+          row1 += `<th rowspan="${otherKeys.length > 0 ? 2 : 1}" class="py-2.5 px-3 text-right font-semibold font-sans align-middle border-r border-slate-200 dark:border-slate-800"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color:${this.colors[baseKey] || '#e20039'}"></span><span>${catalogo[baseKey].metadata.nombre}</span><span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-500 dark:text-brand-coral">BASE</span></span></th>`;
+          otherKeys.forEach((k, idx) => {
+            const borderCls = idx < otherKeys.length - 1 ? 'border-r border-slate-200 dark:border-slate-800' : '';
+            row1 += `<th colspan="3" class="py-2 px-3 text-center font-semibold font-sans ${borderCls}"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color:${this.colors[k] || '#e20039'}"></span><span>${catalogo[k].metadata.nombre}</span></span></th>`;
+          });
+          row1 += '</tr>';
+
+          let row2 = '';
+          if (otherKeys.length > 0) {
+            row2 = '<tr class="border-t border-slate-200/70 dark:border-slate-800/80 text-[10px] font-mono">';
+            otherKeys.forEach((k, idx) => {
+              const borderCls = idx < otherKeys.length - 1 ? 'border-r border-slate-200 dark:border-slate-800' : '';
+              row2 += `<th class="py-1.5 px-2.5 text-right">PPUU</th><th class="py-1.5 px-2.5 text-right">Δ Abs.</th><th class="py-1.5 px-2.5 text-right ${borderCls}">Δ Rel. (%)</th>`;
+            });
+            row2 += '</tr>';
+          }
+          thead.innerHTML = row1 + row2;
+        }
+
+        const fmtNum = (val, dec = 4) => val.toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtSigned = (val, dec = 4) => (val >= 0 ? '+' : '') + val.toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+        if (tbody) {
+          tbody.innerHTML = '';
+          modalities.forEach(mod => {
+            const baseVal = resultsByKey[baseKey][mod.id];
+            let cells = `<td class="py-2.5 px-3 font-medium text-main-heading font-sans border-r border-slate-200/70 dark:border-slate-800/60">${mod.label}</td>`;
+            cells += `<td class="py-2.5 px-3 text-right font-bold text-main-heading font-mono border-r border-slate-200/70 dark:border-slate-800/60">${fmtNum(baseVal, 4)}</td>`;
+
+            otherKeys.forEach((k, idx) => {
+              const val = resultsByKey[k][mod.id];
+              const diffAbs = val - baseVal;
+              const diffRel = baseVal > 0 ? ((val / baseVal) - 1.0) * 100.0 : null;
+              const deltaColor = Math.abs(diffAbs) < 1e-6 ? 'text-card-desc' : (diffAbs > 0 ? 'text-ls-mint' : 'text-rose-400');
+              const borderCls = idx < otherKeys.length - 1 ? 'border-r border-slate-200/70 dark:border-slate-800/60' : '';
+              cells += `<td class="py-2.5 px-2.5 text-right font-semibold text-main-heading font-mono">${fmtNum(val, 4)}</td>`;
+              cells += `<td class="py-2.5 px-2.5 text-right font-mono ${deltaColor}">${fmtSigned(diffAbs, 4)}</td>`;
+              cells += `<td class="py-2.5 px-2.5 text-right font-mono ${deltaColor} ${borderCls}">${diffRel !== null ? fmtSigned(diffRel, 2) + '%' : '—'}</td>`;
+            });
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-100/70 dark:hover:bg-white/5 transition';
+            tr.innerHTML = cells;
+            tbody.appendChild(tr);
+          });
+
+          if (otherKeys.length === 0) {
+            const infoTr = document.createElement('tr');
+            infoTr.innerHTML = `<td colspan="2" class="py-2.5 px-3 text-center text-[11px] text-footnote">Seleccione 2 o más tablas en el Comparador Biométrico para visualizar las diferencias absolutas (Δ Abs.) y relativas (Δ Rel. %).</td>`;
+            tbody.appendChild(infoTr);
+          }
+        }
+
+        const payText = pagoEl?.options[pagoEl.selectedIndex]?.text || payMode;
+        if (subChart) {
+          subChart.innerText = `Edad x=${ageX} • Tasa técnica ${ratePct.toFixed(2)}% anual • ${payText}`;
+        }
+
+        const shortLabels = ['Normal', 'Temp. 10a', 'Temp. 20a', 'Garant. 10a', 'Garant. 20a', 'Ext. 70% Suc.', 'Ext. 100% Suc.'];
+        const ppuuDatasets = orderedKeys.map(k => ({
+          label: catalogo[k].metadata.nombre,
+          data: modalities.map(mod => Number(resultsByKey[k][mod.id].toFixed(4))),
+          backgroundColor: this.colors[k] || '#e20039',
+          borderRadius: 4
+        }));
+
+        const canvasPpuu = document.getElementById('chart-ppuu-comparativo');
+        if (canvasPpuu) {
+          if (charts.ppuu) {
+            charts.ppuu.data.labels = shortLabels;
+            charts.ppuu.data.datasets = ppuuDatasets;
+            charts.ppuu.update();
+          } else {
+            charts.ppuu = new Chart(canvasPpuu, {
+              type: 'bar',
+              data: { labels: shortLabels, datasets: ppuuDatasets },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10, family: 'Inter' } } }
+                },
+                scales: {
+                  y: { min: 0, title: { display: true, text: 'PPUU (Prima Pura Única Unitaria)', font: { size: 10 } } }
+                }
+              }
+            });
+          }
+        }
+      },
+
+      exportPpuuCSV() {
+        const snap = this._lastPpuuSnapshot;
+        if (!snap || !DATA?.mortalidad?.catalogo) return;
+        const catalogo = DATA.mortalidad.catalogo;
+        const modalities = [
+          { id: 'normal', label: 'Renta Vitalicia Normal' },
+          { id: 'temp10', label: 'Renta Vitalicia Temporaria a 10 años' },
+          { id: 'temp20', label: 'Renta Vitalicia Temporaria a 20 años' },
+          { id: 'gar10', label: 'Renta Vitalicia Garantizada por 10 años' },
+          { id: 'gar20', label: 'Renta Vitalicia Garantizada por 20 años' },
+          { id: 'ext70', label: 'Renta Vitalicia Extensiva al 70% a Sucesor' },
+          { id: 'ext100', label: 'Renta Vitalicia Extensiva al 100% a Sucesor' }
+        ];
+
+        const headers = ['Modalidad', `${catalogo[snap.baseKey].metadata.nombre} (Base)`];
+        snap.otherKeys.forEach(k => {
+          const nm = catalogo[k].metadata.nombre;
+          headers.push(`${nm} PPUU`, `${nm} Dif_Abs`, `${nm} Dif_Rel_%`);
+        });
+        let csv = headers.map(h => `"${h}"`).join(',') + '\n';
+
+        modalities.forEach(mod => {
+          const baseVal = snap.resultsByKey[snap.baseKey][mod.id];
+          const row = [`"${mod.label}"`, baseVal.toFixed(6)];
+          snap.otherKeys.forEach(k => {
+            const val = snap.resultsByKey[k][mod.id];
+            const diffAbs = val - baseVal;
+            const diffRel = baseVal > 0 ? ((val / baseVal) - 1.0) * 100.0 : 0;
+            row.push(val.toFixed(6), diffAbs.toFixed(6), diffRel.toFixed(4));
+          });
+          csv += row.join(',') + '\n';
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ppuu_rentas_vitalicias_x${snap.ageX}_i${snap.ratePct}.csv`;
+        a.click();
       },
 
       initBrechaGenderCharts() {
@@ -2618,6 +3071,16 @@
     function runLifeExpectancyCalculator() { SectionMortalidad.runCalculator(); }
     function setComparePreset(p) { SectionMortalidad.setPreset(p); }
     function updateMultiTableCharts() { SectionMortalidad.updateMultiCharts(); }
+    function updatePpuuModule() { SectionMortalidad.updatePpuuModule(); }
+    function onPpuuAgeChange() {
+      const ppuuEdad = document.getElementById('ppuu-edad');
+      const calcEdad = document.getElementById('calc-edad');
+      if (ppuuEdad && calcEdad) {
+        calcEdad.value = ppuuEdad.value;
+      }
+      SectionMortalidad.runCalculator();
+    }
+    function exportPpuuCSV() { SectionMortalidad.exportPpuuCSV(); }
     function renderFullActuarialTable() { SectionMortalidad.renderFullTable(); }
     function renderProvMortalidadTable() { SectionMortalidad.renderProvincialTable(); }
     function exportActuarialCSV() { SectionMortalidad.exportCSV(); }
