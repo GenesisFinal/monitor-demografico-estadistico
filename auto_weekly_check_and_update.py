@@ -39,6 +39,7 @@ def _check_endpoint(url, headers=None, timeout=10, method="HEAD"):
 FUENTES_ENDPOINTS = {
     "DATOS_GOB_AR_API": ("https://apis.datos.gob.ar/series/api/series/?ids=43.2_ECTAT_0_T_33&limit=1&format=json", "GET"),
     "WORLD_BANK_API": ("https://api.worldbank.org/v2/country/ARG/indicator/SP.DYN.LE00.IN?format=json&per_page=1", "GET"),
+    "WHO_GHO_API": ("https://ghoapi.azureedge.net/api/WHOSIS_000002?$filter=SpatialDim%20eq%20'ARG'&$top=1", "GET"),
     "INDEC_CALENDARIO": ("https://www.indec.gob.ar/indec/web/Calendario-Fecha-0", "HEAD"),
     "INDEC_EPH": ("https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58", "HEAD"),
     "DEIS_ESTADISTICAS": ("https://www.argentina.gob.ar/salud/deis", "HEAD"),
@@ -49,12 +50,12 @@ FUENTES_ENDPOINTS = {
 def check_sources_for_updates():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Iniciando chequeo y sincronización automática de fuentes...")
-    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MonitorDemograficoBot/3.3"}
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MonitorDemograficoBot/3.4"}
     
     status_report = {}
     for name, (url, method) in FUENTES_ENDPOINTS.items():
         try:
-            status_code, resp_headers = _check_endpoint(url, headers=headers, timeout=12, method=method)
+            status_code, resp_headers = _check_endpoint(url, headers=headers, timeout=20, method=method)
             status_report[name] = {
                 "status_code": status_code,
                 "last_modified": resp_headers.get("Last-Modified", "N/A"),
