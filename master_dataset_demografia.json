@@ -8,18 +8,18 @@
         "url": "https://www.indec.gob.ar"
       },
       {
-        "institucion": "DEIS",
-        "descripcion": "Dirección de Estadísticas e Información de Salud - Ministerio de Salud de la Nación (Estadísticas Vitales 2024, TMI 2025 COFESA, Mortalidad Materna y Causas CIE-10)",
+        "institucion": "DEIS / OMS",
+        "descripcion": "Dirección de Estadísticas e Información de Salud (Vitales 2024, TMI 2025 COFESA, Causas CIE-10) & OMS/BM (HALE y Esperanza de Vida)",
         "url": "https://www.argentina.gob.ar/salud/deis"
       },
       {
-        "institucion": "DINIECE / Relevamiento Anual",
-        "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Pruebas Aprender Secundaria 2024 y SPU)",
+        "institucion": "DINIECE / SPU",
+        "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Aprender Primaria 2025 / Secundaria 2024 y SPU 2023-2024)",
         "url": "https://www.argentina.gob.ar/educacion"
       },
       {
         "institucion": "ANSES / SIPA",
-        "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS y Series SIPA vía datos.gob.ar)",
+        "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS, PUAM y Series SIPA vía datos.gob.ar)",
         "url": "https://www.anses.gob.ar"
       },
       {
@@ -28,11 +28,11 @@
         "url": "https://www.argentina.gob.ar/ssn"
       }
     ],
-    "version": "3.3.0",
+    "version": "3.4.0",
     "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
     "actualizado": "Diciembre 2026",
-    "ultima_actualizacion_iso": "2026-12-05T21:49:33.723329",
-    "ultima_actualizacion_legible": "05/12/2026 21:49",
+    "ultima_actualizacion_iso": "2026-12-06T09:10:51.677831",
+    "ultima_actualizacion_legible": "06/12/2026 09:10",
     "sync_fuentes": {
       "esperanza_vida_bm": {
         "fuente": "Banco Mundial / OMS (Indicadores WDI)",
@@ -48,6 +48,13 @@
         "detalle": "Proyecciones oficiales por sexo y edad 2022-2040 publicadas en Oct 2025",
         "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-84"
       },
+      "oms_hale": {
+        "fuente": "OMS - Global Health Observatory (HALE)",
+        "modo": "API en vivo",
+        "ultimo_periodo": "2023",
+        "detalle": "HALE al nacer: 66.4 años (M 67.4 / V 65.3)",
+        "url": "https://www.who.int/data/gho"
+      },
       "deis_vitales": {
         "fuente": "DEIS - Estadísticas Vitales (API datos.gob.ar + Anuario 2024 / COFESA 2025)",
         "modo": "API en vivo",
@@ -56,10 +63,10 @@
         "url": "https://www.argentina.gob.ar/salud/deis"
       },
       "educacion_ra_aprender": {
-        "fuente": "Secretaría de Educación - Relevamiento Anual & Aprender",
+        "fuente": "Secretaría de Educación - Relevamiento Anual, Aprender & SPU",
         "modo": "Base oficial vigente",
-        "ultimo_periodo": "RA 2025 • Aprender Sec. 2024",
-        "detalle": "Matrícula obligatoria 2025: 11.132.278 alumnos (-217.583 i.a.) | Aprender 2024",
+        "ultimo_periodo": "RA 2025 • Aprender Prim. 2025 / Sec. 2024 • SPU 23-24",
+        "detalle": "Matrícula obligatoria 2025: 11.132.278 | Aprender Prim. 2025 (76,9% Lengua / 55,0% Mat.) | Univ. SPU: 2.746.768",
         "url": "https://www.argentina.gob.ar/educacion"
       },
       "indec_eph": {
@@ -69,11 +76,18 @@
         "detalle": "Actividad 48.9% | Empleo 45.0% | Desocupación 7.9% | Informalidad asal. 37.9%",
         "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58"
       },
+      "sipa_ramas": {
+        "fuente": "INDEC / SIPA - Puestos Registrados por Rama (API datos.gob.ar)",
+        "modo": "API en vivo",
+        "ultimo_periodo": "2026-T2",
+        "detalle": "Total asalariados registrados: 10.879.689 puestos (2026-T2)",
+        "url": "https://www.argentina.gob.ar/trabajo/estadisticas"
+      },
       "sipa_prevision": {
         "fuente": "ANSES / BESS / SIPA (API datos.gob.ar)",
         "modo": "API en vivo",
-        "ultimo_periodo": "Trab. Reg. 2026-07 • BESS 2025",
-        "detalle": "Registrados totales: 12.725.996 | Beneficios SIPA: 7.278.676 | Soporte: 1.41",
+        "ultimo_periodo": "Trab. Reg. 2026-07 • BESS 2025 • PUAM 2025-09",
+        "detalle": "Registrados: 12.725.996 | Beneficios SIPA: 7.278.676 | PUAM: 216.874 | Soporte: 1.41",
         "url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/bess"
       }
     },
@@ -24885,6 +24899,27 @@
         "e65_total": 19.2
       },
       {
+        "provincia": "Tierra del Fuego",
+        "e0_total": 78.6,
+        "e0_varones": 75.4,
+        "e0_mujeres": 81.9,
+        "e65_total": 18.8
+      },
+      {
+        "provincia": "La Pampa",
+        "e0_total": 78.4,
+        "e0_varones": 75.2,
+        "e0_mujeres": 81.7,
+        "e65_total": 18.7
+      },
+      {
+        "provincia": "Neuquén",
+        "e0_total": 77.5,
+        "e0_varones": 74.1,
+        "e0_mujeres": 80.8,
+        "e65_total": 18.1
+      },
+      {
         "provincia": "Córdoba",
         "e0_total": 77.4,
         "e0_varones": 74.0,
@@ -24899,25 +24934,11 @@
         "e65_total": 17.9
       },
       {
-        "provincia": "Buenos Aires",
-        "e0_total": 76.8,
-        "e0_varones": 73.4,
-        "e0_mujeres": 80.1,
-        "e65_total": 17.6
-      },
-      {
         "provincia": "Mendoza",
         "e0_total": 77.0,
         "e0_varones": 73.6,
         "e0_mujeres": 80.3,
         "e65_total": 17.8
-      },
-      {
-        "provincia": "Neuquén",
-        "e0_total": 77.5,
-        "e0_varones": 74.1,
-        "e0_mujeres": 80.8,
-        "e65_total": 18.1
       },
       {
         "provincia": "Río Negro",
@@ -24927,9 +24948,30 @@
         "e65_total": 17.7
       },
       {
+        "provincia": "Buenos Aires",
+        "e0_total": 76.8,
+        "e0_varones": 73.4,
+        "e0_mujeres": 80.1,
+        "e65_total": 17.6
+      },
+      {
         "provincia": "Chubut",
         "e0_total": 76.8,
         "e0_varones": 73.3,
+        "e0_mujeres": 80.1,
+        "e65_total": 17.6
+      },
+      {
+        "provincia": "Santa Cruz",
+        "e0_total": 76.7,
+        "e0_varones": 73.3,
+        "e0_mujeres": 80.1,
+        "e65_total": 17.6
+      },
+      {
+        "provincia": "San Luis",
+        "e0_total": 76.7,
+        "e0_varones": 73.2,
         "e0_mujeres": 80.1,
         "e65_total": 17.6
       },
@@ -24941,18 +24983,25 @@
         "e65_total": 17.5
       },
       {
-        "provincia": "San Luis",
-        "e0_total": 76.7,
-        "e0_varones": 73.2,
-        "e0_mujeres": 80.1,
-        "e65_total": 17.6
-      },
-      {
         "provincia": "San Juan",
         "e0_total": 76.3,
         "e0_varones": 72.8,
         "e0_mujeres": 79.7,
         "e65_total": 17.4
+      },
+      {
+        "provincia": "La Rioja",
+        "e0_total": 76.2,
+        "e0_varones": 72.8,
+        "e0_mujeres": 79.6,
+        "e65_total": 17.3
+      },
+      {
+        "provincia": "Jujuy",
+        "e0_total": 75.9,
+        "e0_varones": 72.4,
+        "e0_mujeres": 79.3,
+        "e65_total": 17.2
       },
       {
         "provincia": "Tucumán",
@@ -24969,11 +25018,11 @@
         "e65_total": 17.0
       },
       {
-        "provincia": "Jujuy",
-        "e0_total": 75.9,
-        "e0_varones": 72.4,
-        "e0_mujeres": 79.3,
-        "e65_total": 17.2
+        "provincia": "Catamarca",
+        "e0_total": 75.6,
+        "e0_varones": 72.1,
+        "e0_mujeres": 79.0,
+        "e65_total": 17.0
       },
       {
         "provincia": "Misiones",
@@ -25009,13 +25058,6 @@
         "e0_varones": 71.1,
         "e0_mujeres": 78.0,
         "e65_total": 16.4
-      },
-      {
-        "provincia": "Catamarca",
-        "e0_total": 75.6,
-        "e0_varones": 72.1,
-        "e0_mujeres": 79.0,
-        "e65_total": 17.0
       }
     ]
   },
@@ -27484,24 +27526,24 @@
     ],
     "tenencia_vivienda": [
       {
-        "regimen": "Propietario de la vivienda y terreno",
+        "regimen": "Propietario de la vivienda y/o terreno",
         "porcentaje": 65.5,
         "hogares": 11223000
       },
       {
         "regimen": "Inquilino / Arrendatario (Alquiler)",
-        "porcentaje": 20.7,
-        "hogares": 3546000
+        "porcentaje": 19.3,
+        "hogares": 3307000
       },
       {
-        "regimen": "Ocupante por préstamo / comodato",
-        "porcentaje": 7.4,
-        "hogares": 1268000
+        "regimen": "Ocupante por préstamo / relación de trabajo",
+        "porcentaje": 8.8,
+        "hogares": 1508000
       },
       {
         "regimen": "Ocupante de hecho / Otra situación",
         "porcentaje": 6.4,
-        "hogares": 1097000
+        "hogares": 1096000
       }
     ],
     "poblacion_provincias": [
@@ -28147,9 +28189,13 @@
       }
     ],
     "esperanza_vida_saludable_hale": {
-      "al_nacer_total": 67.2,
-      "al_nacer_mujeres": 69.8,
-      "al_nacer_varones": 64.6,
+      "anio": 2023,
+      "al_nacer_total": 66.4,
+      "al_nacer_mujeres": 67.4,
+      "al_nacer_varones": 65.3,
+      "a_los_60_total": 16.4,
+      "a_los_60_mujeres": 17.5,
+      "a_los_60_varones": 15.1,
       "a_los_65_total": 13.4,
       "a_los_65_mujeres": 14.6,
       "a_los_65_varones": 12.1
@@ -28212,25 +28258,28 @@
     ],
     "cobertura_salud": [
       {
-        "tipo": "Obra Social (Nacional / Provincial / PAMI)",
-        "porcentaje": 54.2,
-        "poblacion": 25059278
+        "tipo": "Obra social o prepaga (incluye PAMI)",
+        "porcentaje": 60.9,
+        "poblacion": 27787124
       },
       {
-        "tipo": "Solo Sistema Público de Salud",
-        "porcentaje": 35.4,
-        "poblacion": 16367130
+        "tipo": "Solo sistema público de salud",
+        "porcentaje": 35.8,
+        "poblacion": 16317432
       },
       {
-        "tipo": "Medicina Prepaga / Planes Voluntarios",
-        "porcentaje": 10.4,
-        "poblacion": 4808422
+        "tipo": "Programas o planes estatales de salud",
+        "porcentaje": 3.3,
+        "poblacion": 1514231
       }
     ],
     "recursos_sanitarios": {
-      "medicos_por_mil_hab": 4.1,
-      "enfermeros_por_mil_hab": 4.8,
-      "camas_totales_por_mil_hab": 4.2,
+      "medicos_por_mil_hab": 5.11,
+      "anio_medicos": 2023,
+      "enfermeros_por_mil_hab": 4.75,
+      "anio_enfermeros": 2023,
+      "camas_totales_por_mil_hab": 3.36,
+      "anio_camas": 2022,
       "camas_publicas_pct": 53.4,
       "camas_privadas_pct": 46.6,
       "establecimientos_salud_total": 21840
@@ -28262,6 +28311,8 @@
       "rmm_por_10k": 4.4,
       "rmm_defunciones": 183,
       "rmm_detalle": "por 10.000 nacidos vivos (183 casos vs 147 en 2023)",
+      "hale_anio": 2023,
+      "hale_al_nacer_total": 66.4,
       "causas_anio": 2024,
       "causas_total_defunciones": 376405
     }
@@ -28296,7 +28347,7 @@
       {
         "nivel": "Nivel Superior / Universitario (18 a 24 años)",
         "tasa_escolarizacion": 42.6,
-        "matricula": 2540000
+        "matricula": 2746768
       }
     ],
     "trayectoria_secundaria": [
@@ -28369,7 +28420,16 @@
           "porcentaje": 54.6,
           "color": "#ef4444"
         }
-      ]
+      ],
+      "primaria_2025": {
+        "anio": 2025,
+        "grado": "6.° grado",
+        "estudiantes_evaluados": 752936,
+        "escuelas": 20298,
+        "lengua_satisfactorio_avanzado": 76.9,
+        "lengua_debajo_basico": 4.9,
+        "matematica_satisfactorio_avanzado": 55.0
+      }
     },
     "areas_universitarias": [
       {
@@ -28422,14 +28482,18 @@
     ],
     "indicadores_sinteticos_educacion": {
       "ra_anio": 2025,
-      "tasa_analfabetismo_censal": 1.4,
+      "tasa_analfabetismo_censal": 1.1,
+      "sin_asistencia_escolar_censo2022": 1.1,
+      "tasa_analfabetismo_2010": 1.9,
+      "etiqueta_censal": "Nunca asistió a establ. educativo (Censo 2022)",
       "anios_promedio_escolaridad": 11.2,
       "tasa_egreso_secundario_tiempo_forma": 53.8,
       "tasa_egreso_secundario_acumulado": 68.4,
       "matricula_total_sistema": 11132278,
       "matricula_2024": 11349861,
       "variacion_matricula_interanual": -217583,
-      "matricula_universitaria_spu": 2540000,
+      "matricula_universitaria_spu": 2746768,
+      "spu_anio": "2023-2024",
       "establecimientos_educativos_total": 64200,
       "sector_gestion_estatal_pct": 72.8,
       "sector_gestion_privado_pct": 27.2
@@ -28683,47 +28747,43 @@
     ],
     "ramas_actividad": [
       {
-        "rama": "Comercio (Mayorista y Minorista)",
-        "porcentaje": 18.8
-      },
-      {
-        "rama": "Industria Manufacturera",
-        "porcentaje": 11.5
+        "rama": "Enseñanza / Educación",
+        "porcentaje": 19.2
       },
       {
         "rama": "Administración Pública, Defensa y Seg. Social",
-        "porcentaje": 9.4
+        "porcentaje": 15.2
       },
       {
-        "rama": "Enseñanza / Educación",
-        "porcentaje": 8.7
+        "rama": "Comercio (Mayorista y Minorista)",
+        "porcentaje": 12.0
       },
       {
-        "rama": "Construcción",
-        "porcentaje": 8.2
-      },
-      {
-        "rama": "Servicios de Salud y Asistencia Social",
-        "porcentaje": 7.3
+        "rama": "Industria Manufacturera",
+        "porcentaje": 10.2
       },
       {
         "rama": "Servicios Inmobiliarios, Empresariales y Alquiler",
-        "porcentaje": 6.9
+        "porcentaje": 8.4
+      },
+      {
+        "rama": "Servicios Sociales y de Salud",
+        "porcentaje": 7.7
       },
       {
         "rama": "Transporte, Almacenamiento y Comunicaciones",
-        "porcentaje": 6.8
+        "porcentaje": 5.1
       },
       {
-        "rama": "Servicio Doméstico en Hogares Particulares",
-        "porcentaje": 6.5
-      },
-      {
-        "rama": "Hotelería y Gastronomía",
-        "porcentaje": 4.3
+        "rama": "Construcción",
+        "porcentaje": 3.5
       },
       {
         "rama": "Agricultura, Ganadería, Caza y Silvicultura",
+        "porcentaje": 3.2
+      },
+      {
+        "rama": "Hotelería y Gastronomía",
         "porcentaje": 2.8
       },
       {
@@ -28731,10 +28791,17 @@
         "porcentaje": 2.1
       },
       {
+        "rama": "Electricidad, Gas, Agua, Minería y Pesca",
+        "porcentaje": 1.9
+      },
+      {
         "rama": "Otras Actividades de Servicios",
-        "porcentaje": 6.7
+        "porcentaje": 8.7
       }
-    ]
+    ],
+    "ramas_periodo": "2026-T2",
+    "ramas_total_puestos": 10879689,
+    "ramas_fuente": "INDEC / SIPA (Asalariados Registrados)"
   },
   "prevision_social": {
     "relacion_activo_pasivo_historico": [
@@ -28790,45 +28857,45 @@
     "composicion_beneficios_sipa": [
       {
         "tipo": "Jubilaciones con Moratoria Previsional",
-        "porcentaje": 48.5,
-        "beneficiarios": 3530000,
+        "porcentaje": 51.6,
+        "beneficiarios": 3862191,
         "color": "#f8cc59"
       },
       {
         "tipo": "Jubilaciones Contributivas (Aportes Completos)",
-        "porcentaje": 28.2,
-        "beneficiarios": 2053000,
+        "porcentaje": 24.2,
+        "beneficiarios": 1817502,
         "color": "#3ac792"
       },
       {
         "tipo": "Pensiones por Fallecimiento / Derivadas",
-        "porcentaje": 18.1,
-        "beneficiarios": 1317000,
+        "porcentaje": 21.3,
+        "beneficiarios": 1598983,
         "color": "#4183ca"
       },
       {
         "tipo": "PUAM (Pensión Universal Adulto Mayor)",
-        "porcentaje": 5.2,
-        "beneficiarios": 378000,
+        "porcentaje": 2.9,
+        "beneficiarios": 216874,
         "color": "#ff593e"
       }
     ],
     "distribucion_haberes": [
       {
         "rango": "1 Haber Mínimo (con / sin bono)",
-        "porcentaje": 63.8
+        "porcentaje": 50.0
       },
       {
         "rango": "Entre 1 y 2 Haberes Mínimos",
-        "porcentaje": 19.4
+        "porcentaje": 24.5
       },
       {
         "rango": "Entre 2 y 4 Haberes Mínimos",
-        "porcentaje": 11.2
+        "porcentaje": 17.5
       },
       {
         "rango": "Más de 4 Haberes Mínimos",
-        "porcentaje": 5.6
+        "porcentaje": 8.0
       }
     ],
     "serie_ocupacion_adultos_mayores": [
@@ -28960,6 +29027,9 @@
       "total_beneficiarios_sipa": 7278676,
       "total_jubilaciones_sipa": 5679693,
       "total_pensiones_sipa": 1598983,
+      "total_puam": 216874,
+      "ultimo_mes_puam": "2025-09",
+      "total_universo_sipa_puam": 7495550,
       "total_trabajadores_registrados_sipa": 12725996,
       "ultimo_mes_sipa_registrados": "2026-07",
       "ultimo_anio_bess": 2025,
