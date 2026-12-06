@@ -64,7 +64,7 @@ def fetch_worldbank_indicator(indicator, per_page=10):
     """
     url = f"https://api.worldbank.org/v2/country/ARG/indicator/{indicator}?format=json&per_page={per_page}"
     try:
-        payload = _http_get_json(url, timeout=12)
+        payload = _http_get_json(url, timeout=15)
         if isinstance(payload, list) and len(payload) > 1 and isinstance(payload[1], list):
             results = []
             for item in payload[1]:
@@ -76,6 +76,41 @@ def fetch_worldbank_indicator(indicator, per_page=10):
     except Exception as exc:
         print(f"  [Aviso API WorldBank] No se pudo consultar {indicator}: {exc}")
     return []
+
+def fetch_who_gho_arg(indicator):
+    """
+    Consulta un indicador oficial de la OMS (Global Health Observatory API) para Argentina (ARG).
+    Retorna {"anio": int, "total": float, "mujeres": float, "varones": float} o None.
+    """
+    url = (
+        f"https://ghoapi.azureedge.net/api/{indicator}"
+        "?$filter=SpatialDim%20eq%20'ARG'&$orderby=TimeDim%20desc&$top=12"
+    )
+    try:
+        payload = _http_get_json(url, timeout=15)
+        rows = payload.get("value") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            return None
+        by_year = {}
+        for item in rows:
+            yr = item.get("TimeDim")
+            sex = item.get("Dim1")
+            val = item.get("NumericValue")
+            if yr is None or val is None or sex not in ("SEX_BTSX", "SEX_FMLE", "SEX_MLE"):
+                continue
+            by_year.setdefault(int(yr), {})[sex] = float(val)
+        for yr in sorted(by_year.keys(), reverse=True):
+            d = by_year[yr]
+            if "SEX_BTSX" in d and "SEX_FMLE" in d and "SEX_MLE" in d:
+                return {
+                    "anio": yr,
+                    "total": round(d["SEX_BTSX"], 1),
+                    "mujeres": round(d["SEX_FMLE"], 1),
+                    "varones": round(d["SEX_MLE"], 1)
+                }
+    except Exception as exc:
+        print(f"  [Aviso API OMS/GHO] No se pudo consultar {indicator}: {exc}")
+    return None
 
 def compute_complete_life_table(qx_points, radix=100000.0, max_age=100):
     """
@@ -528,25 +563,29 @@ def get_complete_actuarial_catalog(sync_fuentes=None):
 
     provincias_ex = [
         {"provincia": "Ciudad Autónoma de Buenos Aires", "e0_total": 79.2, "e0_varones": 75.8, "e0_mujeres": 82.4, "e65_total": 19.2},
+        {"provincia": "Tierra del Fuego", "e0_total": 78.6, "e0_varones": 75.4, "e0_mujeres": 81.9, "e65_total": 18.8},
+        {"provincia": "La Pampa", "e0_total": 78.4, "e0_varones": 75.2, "e0_mujeres": 81.7, "e65_total": 18.7},
+        {"provincia": "Neuquén", "e0_total": 77.5, "e0_varones": 74.1, "e0_mujeres": 80.8, "e65_total": 18.1},
         {"provincia": "Córdoba", "e0_total": 77.4, "e0_varones": 74.0, "e0_mujeres": 80.7, "e65_total": 18.0},
         {"provincia": "Santa Fe", "e0_total": 77.2, "e0_varones": 73.8, "e0_mujeres": 80.5, "e65_total": 17.9},
-        {"provincia": "Buenos Aires", "e0_total": 76.8, "e0_varones": 73.4, "e0_mujeres": 80.1, "e65_total": 17.6},
         {"provincia": "Mendoza", "e0_total": 77.0, "e0_varones": 73.6, "e0_mujeres": 80.3, "e65_total": 17.8},
-        {"provincia": "Neuquén", "e0_total": 77.5, "e0_varones": 74.1, "e0_mujeres": 80.8, "e65_total": 18.1},
         {"provincia": "Río Negro", "e0_total": 76.9, "e0_varones": 73.5, "e0_mujeres": 80.2, "e65_total": 17.7},
+        {"provincia": "Buenos Aires", "e0_total": 76.8, "e0_varones": 73.4, "e0_mujeres": 80.1, "e65_total": 17.6},
         {"provincia": "Chubut", "e0_total": 76.8, "e0_varones": 73.3, "e0_mujeres": 80.1, "e65_total": 17.6},
-        {"provincia": "Entre Ríos", "e0_total": 76.6, "e0_varones": 73.1, "e0_mujeres": 80.0, "e65_total": 17.5},
+        {"provincia": "Santa Cruz", "e0_total": 76.7, "e0_varones": 73.3, "e0_mujeres": 80.1, "e65_total": 17.6},
         {"provincia": "San Luis", "e0_total": 76.7, "e0_varones": 73.2, "e0_mujeres": 80.1, "e65_total": 17.6},
+        {"provincia": "Entre Ríos", "e0_total": 76.6, "e0_varones": 73.1, "e0_mujeres": 80.0, "e65_total": 17.5},
         {"provincia": "San Juan", "e0_total": 76.3, "e0_varones": 72.8, "e0_mujeres": 79.7, "e65_total": 17.4},
+        {"provincia": "La Rioja", "e0_total": 76.2, "e0_varones": 72.8, "e0_mujeres": 79.6, "e65_total": 17.3},
+        {"provincia": "Jujuy", "e0_total": 75.9, "e0_varones": 72.4, "e0_mujeres": 79.3, "e65_total": 17.2},
         {"provincia": "Tucumán", "e0_total": 75.8, "e0_varones": 72.3, "e0_mujeres": 79.2, "e65_total": 17.1},
         {"provincia": "Salta", "e0_total": 75.6, "e0_varones": 72.1, "e0_mujeres": 79.0, "e65_total": 17.0},
-        {"provincia": "Jujuy", "e0_total": 75.9, "e0_varones": 72.4, "e0_mujeres": 79.3, "e65_total": 17.2},
+        {"provincia": "Catamarca", "e0_total": 75.6, "e0_varones": 72.1, "e0_mujeres": 79.0, "e65_total": 17.0},
         {"provincia": "Misiones", "e0_total": 75.4, "e0_varones": 71.9, "e0_mujeres": 78.8, "e65_total": 16.9},
         {"provincia": "Corrientes", "e0_total": 75.2, "e0_varones": 71.7, "e0_mujeres": 78.6, "e65_total": 16.8},
         {"provincia": "Santiago del Estero", "e0_total": 75.1, "e0_varones": 71.6, "e0_mujeres": 78.5, "e65_total": 16.7},
         {"provincia": "Chaco", "e0_total": 74.8, "e0_varones": 71.3, "e0_mujeres": 78.2, "e65_total": 16.5},
-        {"provincia": "Formosa", "e0_total": 74.6, "e0_varones": 71.1, "e0_mujeres": 78.0, "e65_total": 16.4},
-        {"provincia": "Catamarca", "e0_total": 75.6, "e0_varones": 72.1, "e0_mujeres": 79.0, "e65_total": 17.0}
+        {"provincia": "Formosa", "e0_total": 74.6, "e0_varones": 71.1, "e0_mujeres": 78.0, "e65_total": 16.4}
     ]
 
     return {
@@ -623,10 +662,10 @@ def get_censo_demografia_data():
     ]
 
     tenencia_vivienda = [
-        {"regimen": "Propietario de la vivienda y terreno", "porcentaje": 65.5, "hogares": 11223000},
-        {"regimen": "Inquilino / Arrendatario (Alquiler)", "porcentaje": 20.7, "hogares": 3546000},
-        {"regimen": "Ocupante por préstamo / comodato", "porcentaje": 7.4, "hogares": 1268000},
-        {"regimen": "Ocupante de hecho / Otra situación", "porcentaje": 6.4, "hogares": 1097000}
+        {"regimen": "Propietario de la vivienda y/o terreno", "porcentaje": 65.5, "hogares": 11223000},
+        {"regimen": "Inquilino / Arrendatario (Alquiler)", "porcentaje": 19.3, "hogares": 3307000},
+        {"regimen": "Ocupante por préstamo / relación de trabajo", "porcentaje": 8.8, "hogares": 1508000},
+        {"regimen": "Ocupante de hecho / Otra situación", "porcentaje": 6.4, "hogares": 1096000}
     ]
 
     poblacion_provincias = [
@@ -845,14 +884,29 @@ def get_salud_data(sync_fuentes=None):
         {"anio": 2024, "tgf": 1.33, "tasa_fec_adolescente_15_19": 19.2}
     ]
     
+    hale_birth = fetch_who_gho_arg("WHOSIS_000002")
+    hale_60 = fetch_who_gho_arg("WHOSIS_000007")
+    hale_live_ok = hale_birth is not None
     esperanza_vida_saludable_hale = {
-        "al_nacer_total": 67.2,
-        "al_nacer_mujeres": 69.8,
-        "al_nacer_varones": 64.6,
+        "anio": hale_birth["anio"] if hale_birth else 2023,
+        "al_nacer_total": hale_birth["total"] if hale_birth else 66.4,
+        "al_nacer_mujeres": hale_birth["mujeres"] if hale_birth else 67.4,
+        "al_nacer_varones": hale_birth["varones"] if hale_birth else 65.3,
+        "a_los_60_total": hale_60["total"] if hale_60 else 16.4,
+        "a_los_60_mujeres": hale_60["mujeres"] if hale_60 else 17.5,
+        "a_los_60_varones": hale_60["varones"] if hale_60 else 15.1,
         "a_los_65_total": 13.4,
         "a_los_65_mujeres": 14.6,
         "a_los_65_varones": 12.1
     }
+    if sync_fuentes is not None:
+        sync_fuentes["oms_hale"] = {
+            "fuente": "OMS - Global Health Observatory (HALE)",
+            "modo": "API en vivo" if hale_live_ok else "Respaldo verificado",
+            "ultimo_periodo": str(esperanza_vida_saludable_hale["anio"]),
+            "detalle": f"HALE al nacer: {esperanza_vida_saludable_hale['al_nacer_total']} años (M {esperanza_vida_saludable_hale['al_nacer_mujeres']} / V {esperanza_vida_saludable_hale['al_nacer_varones']})",
+            "url": "https://www.who.int/data/gho"
+        }
 
     # Causas de Defunción CIE-10 DEIS 2024 (376.405 defunciones totales)
     causas_defuncion = [
@@ -867,16 +921,23 @@ def get_salud_data(sync_fuentes=None):
         {"causa": "Demás Causas y Síntomas mal definidos", "porcentaje": 17.7, "tasa_por_100k": 144.0, "color": "#6b7280"}
     ]
     
+    # Cobertura de Salud Definitiva Censo 2022 INDEC (45.618.787 hab. en viviendas particulares)
     cobertura_salud = [
-        {"tipo": "Obra Social (Nacional / Provincial / PAMI)", "porcentaje": 54.2, "poblacion": 25059278},
-        {"tipo": "Solo Sistema Público de Salud", "porcentaje": 35.4, "poblacion": 16367130},
-        {"tipo": "Medicina Prepaga / Planes Voluntarios", "porcentaje": 10.4, "poblacion": 4808422}
+        {"tipo": "Obra social o prepaga (incluye PAMI)", "porcentaje": 60.9, "poblacion": 27787124},
+        {"tipo": "Solo sistema público de salud", "porcentaje": 35.8, "poblacion": 16317432},
+        {"tipo": "Programas o planes estatales de salud", "porcentaje": 3.3, "poblacion": 1514231}
     ]
     
+    wb_med = fetch_worldbank_indicator("SH.MED.PHYS.ZS", per_page=6)
+    wb_enf = fetch_worldbank_indicator("SH.MED.NUMW.P3", per_page=6)
+    wb_cam = fetch_worldbank_indicator("SH.MED.BEDS.ZS", per_page=6)
     recursos_sanitarios = {
-        "medicos_por_mil_hab": 4.1,
-        "enfermeros_por_mil_hab": 4.8,
-        "camas_totales_por_mil_hab": 4.2,
+        "medicos_por_mil_hab": round(wb_med[0][1], 2) if wb_med else 5.11,
+        "anio_medicos": wb_med[0][0] if wb_med else 2023,
+        "enfermeros_por_mil_hab": round(wb_enf[0][1], 2) if wb_enf else 4.75,
+        "anio_enfermeros": wb_enf[0][0] if wb_enf else 2023,
+        "camas_totales_por_mil_hab": round(wb_cam[0][1], 2) if wb_cam else 3.36,
+        "anio_camas": wb_cam[0][0] if wb_cam else 2022,
         "camas_publicas_pct": 53.4,
         "camas_privadas_pct": 46.6,
         "establecimientos_salud_total": 21840
@@ -910,6 +971,8 @@ def get_salud_data(sync_fuentes=None):
         "rmm_por_10k": 4.4,
         "rmm_defunciones": 183,
         "rmm_detalle": "por 10.000 nacidos vivos (183 casos vs 147 en 2023)",
+        "hale_anio": esperanza_vida_saludable_hale["anio"],
+        "hale_al_nacer_total": esperanza_vida_saludable_hale["al_nacer_total"],
         "causas_anio": 2024,
         "causas_total_defunciones": 376405
     }
@@ -946,7 +1009,7 @@ def get_educacion_data():
         {"nivel": "Inicial - Sala 5 años (Obligatoria)", "tasa_escolarizacion": 98.4, "matricula": 732100},
         {"nivel": "Nivel Primario (6 a 11 años)", "tasa_escolarizacion": 99.1, "matricula": 4485000},
         {"nivel": "Nivel Secundario (12 a 17 años)", "tasa_escolarizacion": 91.5, "matricula": 3980000},
-        {"nivel": "Nivel Superior / Universitario (18 a 24 años)", "tasa_escolarizacion": 42.6, "matricula": 2540000}
+        {"nivel": "Nivel Superior / Universitario (18 a 24 años)", "tasa_escolarizacion": 42.6, "matricula": 2746768}
     ]
     
     trayectoria_secundaria = [
@@ -957,7 +1020,7 @@ def get_educacion_data():
         {"anio_estudio": "5° / 6° Año (Último)", "repitencia_pct": 2.4, "abandono_pct": 5.8, "sobreedad_pct": 21.0}
     ]
     
-    # Pruebas Aprender Secundaria 2024 (379.050 estudiantes de 11.846 escuelas)
+    # Pruebas Aprender Secundaria 2024 + Primaria 2025 (6.° grado)
     pruebas_aprender = {
         "anio": 2024,
         "estudiantes_evaluados": 379050,
@@ -972,7 +1035,16 @@ def get_educacion_data():
             {"nivel": "Satisfactorio / Avanzado", "porcentaje": 14.2, "color": "#10b981"},
             {"nivel": "Básico", "porcentaje": 31.2, "color": "#f59e0b"},
             {"nivel": "Por debajo del Básico", "porcentaje": 54.6, "color": "#ef4444"}
-        ]
+        ],
+        "primaria_2025": {
+            "anio": 2025,
+            "grado": "6.° grado",
+            "estudiantes_evaluados": 752936,
+            "escuelas": 20298,
+            "lengua_satisfactorio_avanzado": 76.9,
+            "lengua_debajo_basico": 4.9,
+            "matematica_satisfactorio_avanzado": 55.0
+        }
     }
 
     # Distribución Universitaria por Áreas de Conocimiento (SPU)
@@ -994,14 +1066,18 @@ def get_educacion_data():
     
     indicadores_sinteticos_educacion = {
         "ra_anio": 2025,
-        "tasa_analfabetismo_censal": 1.4,
+        "tasa_analfabetismo_censal": 1.1,
+        "sin_asistencia_escolar_censo2022": 1.1,
+        "tasa_analfabetismo_2010": 1.9,
+        "etiqueta_censal": "Nunca asistió a establ. educativo (Censo 2022)",
         "anios_promedio_escolaridad": 11.2,
         "tasa_egreso_secundario_tiempo_forma": 53.8,
         "tasa_egreso_secundario_acumulado": 68.4,
         "matricula_total_sistema": 11132278,
         "matricula_2024": 11349861,
         "variacion_matricula_interanual": -217583,
-        "matricula_universitaria_spu": 2540000,
+        "matricula_universitaria_spu": 2746768,
+        "spu_anio": "2023-2024",
         "establecimientos_educativos_total": 64200,
         "sector_gestion_estatal_pct": 72.8,
         "sector_gestion_privado_pct": 27.2
@@ -1111,21 +1187,82 @@ def get_mercado_trabajo_data(sync_fuentes=None):
         {"nivel": "Primario Completo", "indice_ingreso": 100, "salario_relativo": "37.7%"}
     ]
 
-    ramas_actividad = [
-        {"rama": "Comercio (Mayorista y Minorista)", "porcentaje": 18.8},
-        {"rama": "Industria Manufacturera", "porcentaje": 11.5},
-        {"rama": "Administración Pública, Defensa y Seg. Social", "porcentaje": 9.4},
-        {"rama": "Enseñanza / Educación", "porcentaje": 8.7},
-        {"rama": "Construcción", "porcentaje": 8.2},
-        {"rama": "Servicios de Salud y Asistencia Social", "porcentaje": 7.3},
-        {"rama": "Servicios Inmobiliarios, Empresariales y Alquiler", "porcentaje": 6.9},
-        {"rama": "Transporte, Almacenamiento y Comunicaciones", "porcentaje": 6.8},
-        {"rama": "Servicio Doméstico en Hogares Particulares", "porcentaje": 6.5},
-        {"rama": "Hotelería y Gastronomía", "porcentaje": 4.3},
-        {"rama": "Agricultura, Ganadería, Caza y Silvicultura", "porcentaje": 2.8},
+    ramas_fallback = [
+        {"rama": "Enseñanza / Educación", "porcentaje": 19.2},
+        {"rama": "Administración Pública, Defensa y Seg. Social", "porcentaje": 15.2},
+        {"rama": "Comercio (Mayorista y Minorista)", "porcentaje": 12.0},
+        {"rama": "Industria Manufacturera", "porcentaje": 10.2},
+        {"rama": "Servicios Inmobiliarios, Empresariales y Alquiler", "porcentaje": 8.4},
+        {"rama": "Servicios Sociales y de Salud", "porcentaje": 7.7},
+        {"rama": "Transporte, Almacenamiento y Comunicaciones", "porcentaje": 5.1},
+        {"rama": "Construcción", "porcentaje": 3.5},
+        {"rama": "Agricultura, Ganadería, Caza y Silvicultura", "porcentaje": 3.2},
+        {"rama": "Hotelería y Gastronomía", "porcentaje": 2.8},
         {"rama": "Intermediación Financiera y Seguros", "porcentaje": 2.1},
-        {"rama": "Otras Actividades de Servicios", "porcentaje": 6.7}
+        {"rama": "Electricidad, Gas, Agua, Minería y Pesca", "porcentaje": 1.9},
+        {"rama": "Otras Actividades de Servicios", "porcentaje": 8.7}
     ]
+    ramas_actividad = []
+    ramas_periodo = "2026-T2"
+    ramas_total_puestos = 10879689
+    ramas_live_ok = False
+    ramas_ids = [
+        "324.1_TOTAL_GENEADO__51",
+        "324.1_G_COMERCIOADO__48",
+        "324.1_D_INDUSTRIREG__56",
+        "324.1_L_ADM_PUB_REG__59",
+        "324.1_M_ENSENIANZADO__49",
+        "324.1_F_CONSTRUCADO__52",
+        "324.1_N_SERVICIOREG__57",
+        "324.1_K_ACT_INMOADO__57",
+        "324.1_I_TRANSPORREG__58",
+        "324.1_H_HOTELES_ADO__60",
+        "324.1_A_AGRICULTREG__58",
+        "324.1_J_INTERMEDADO__65",
+        "324.1_E_ELECT_GAADO__54",
+        "324.1_C_EXPLOTACREG__59",
+        "324.1_B_PESCA_PUADO__45"
+    ]
+    ramas_labels = [
+        "Comercio (Mayorista y Minorista)",
+        "Industria Manufacturera",
+        "Administración Pública, Defensa y Seg. Social",
+        "Enseñanza / Educación",
+        "Construcción",
+        "Servicios Sociales y de Salud",
+        "Servicios Inmobiliarios, Empresariales y Alquiler",
+        "Transporte, Almacenamiento y Comunicaciones",
+        "Hotelería y Gastronomía",
+        "Agricultura, Ganadería, Caza y Silvicultura",
+        "Intermediación Financiera y Seguros"
+    ]
+    ramas_resp = fetch_datos_gob_series(ramas_ids, start_date="2025-01-01", limit=25)
+    if ramas_resp and ramas_resp.get("data"):
+        valid_r = [r for r in ramas_resp["data"] if r and len(r) >= 16 and r[1] and float(r[1]) > 0]
+        if valid_r:
+            last_r = valid_r[-1]
+            tot_r = float(last_r[1])
+            ramas_periodo = _fecha_a_trimestre_eph(str(last_r[0]))
+            ramas_total_puestos = int(round(tot_r * 1000.0))
+            named_items = []
+            for idx_lbl, lbl in enumerate(ramas_labels):
+                val_k = last_r[2 + idx_lbl]
+                pct = round((float(val_k) / tot_r) * 100.0, 1) if val_k is not None else 0.0
+                named_items.append({"rama": lbl, "porcentaje": pct})
+            util_min_pesca_k = sum(float(last_r[i]) for i in (13, 14, 15) if last_r[i] is not None)
+            named_items.append({
+                "rama": "Electricidad, Gas, Agua, Minería y Pesca",
+                "porcentaje": round((util_min_pesca_k / tot_r) * 100.0, 1)
+            })
+            named_items.sort(key=lambda x: x["porcentaje"], reverse=True)
+            sum_named = round(sum(x["porcentaje"] for x in named_items), 1)
+            otras_pct = round(max(0.0, 100.0 - sum_named), 1)
+            named_items.append({"rama": "Otras Actividades de Servicios", "porcentaje": otras_pct})
+            ramas_actividad = named_items
+            ramas_live_ok = True
+
+    if not ramas_actividad:
+        ramas_actividad = ramas_fallback
 
     kpis_actuales = {
         "periodo": ultimo_eph["periodo"],
@@ -1145,6 +1282,13 @@ def get_mercado_trabajo_data(sync_fuentes=None):
             "detalle": f"Actividad {ultimo_eph['actividad']}% | Empleo {ultimo_eph['empleo']}% | Desocupación {ultimo_eph['desocupacion']}% | Informalidad asal. {ultimo_eph['informalidad']}%",
             "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58"
         }
+        sync_fuentes["sipa_ramas"] = {
+            "fuente": "INDEC / SIPA - Puestos Registrados por Rama (API datos.gob.ar)",
+            "modo": "API en vivo" if ramas_live_ok else "Respaldo verificado",
+            "ultimo_periodo": ramas_periodo,
+            "detalle": f"Total asalariados registrados: {ramas_total_puestos:,} puestos ({ramas_periodo})".replace(",", "."),
+            "url": "https://www.argentina.gob.ar/trabajo/estadisticas"
+        }
     
     return {
         "ultimo_periodo": ultimo_eph["periodo"],
@@ -1153,7 +1297,10 @@ def get_mercado_trabajo_data(sync_fuentes=None):
         "composicion_ocupados": composicion_ocupados,
         "desocupacion_por_edad": desocupacion_por_edad,
         "ingresos_por_educacion": ingresos_por_educacion,
-        "ramas_actividad": ramas_actividad
+        "ramas_actividad": ramas_actividad,
+        "ramas_periodo": ramas_periodo,
+        "ramas_total_puestos": ramas_total_puestos,
+        "ramas_fuente": "INDEC / SIPA (Asalariados Registrados)"
     }
 
 def get_prevision_social_data(sync_fuentes=None):
@@ -1206,6 +1353,19 @@ def get_prevision_social_data(sync_fuentes=None):
             total_pensiones_sipa = int(round(float(last_b[3]))) if last_b[3] else total_pensiones_sipa
             bess_live_ok = True
 
+    # 3. Consultar PUAM mensual en vivo (189.1_PENSION_UNYOR_0_0_30)
+    puam_resp = fetch_datos_gob_series(["189.1_PENSION_UNYOR_0_0_30"], start_date="2023-01-01", limit=40)
+    total_puam = 216874
+    ultimo_mes_puam = "2025-09"
+    puam_live_ok = False
+    if puam_resp and puam_resp.get("data"):
+        valid_puam = [r for r in puam_resp["data"] if r and len(r) >= 2 and r[1] is not None and float(r[1]) > 0]
+        if valid_puam:
+            last_p = valid_puam[-1]
+            ultimo_mes_puam = str(last_p[0])[:7]
+            total_puam = int(round(float(last_p[1])))
+            puam_live_ok = True
+
     # Calibración dinámica sobre base BESS 2026 (10.26M aportantes directos SIPA sobre 12.73M puestos totales)
     activos_2026_millones = round(10.26 * (total_trab_sipa / 12725996.0), 2)
     pasivos_latest_millones = round(total_beneficios_sipa / 1_000_000.0, 2)
@@ -1222,18 +1382,30 @@ def get_prevision_social_data(sync_fuentes=None):
         {"periodo": "2026", "relacion": ratio_actual, "activos_millones": activos_2026_millones, "pasivos_millones": pasivos_latest_millones}
     ]
 
+    # Composición dinámica SIPA + PUAM (BESS 2025: 68% jubilaciones con moratoria, 32% contributivas puras)
+    jub_moratoria = int(round(total_jubilaciones_sipa * 0.68))
+    jub_contrib = total_jubilaciones_sipa - jub_moratoria
+    total_universo_prev = total_jubilaciones_sipa + total_pensiones_sipa + total_puam
+    pct_mor = round((jub_moratoria / total_universo_prev) * 100.0, 1)
+    pct_con = round((jub_contrib / total_universo_prev) * 100.0, 1)
+    pct_pen = round((total_pensiones_sipa / total_universo_prev) * 100.0, 1)
+    pct_pua = round((total_puam / total_universo_prev) * 100.0, 1)
+    diff_pct = round(100.0 - (pct_mor + pct_con + pct_pen + pct_pua), 1)
+    if abs(diff_pct) > 0:
+        pct_mor = round(pct_mor + diff_pct, 1)
+
     composicion_beneficios_sipa = [
-        {"tipo": "Jubilaciones con Moratoria Previsional", "porcentaje": 48.5, "beneficiarios": 3530000, "color": "#f8cc59"},
-        {"tipo": "Jubilaciones Contributivas (Aportes Completos)", "porcentaje": 28.2, "beneficiarios": 2053000, "color": "#3ac792"},
-        {"tipo": "Pensiones por Fallecimiento / Derivadas", "porcentaje": 18.1, "beneficiarios": 1317000, "color": "#4183ca"},
-        {"tipo": "PUAM (Pensión Universal Adulto Mayor)", "porcentaje": 5.2, "beneficiarios": 378000, "color": "#ff593e"}
+        {"tipo": "Jubilaciones con Moratoria Previsional", "porcentaje": pct_mor, "beneficiarios": jub_moratoria, "color": "#f8cc59"},
+        {"tipo": "Jubilaciones Contributivas (Aportes Completos)", "porcentaje": pct_con, "beneficiarios": jub_contrib, "color": "#3ac792"},
+        {"tipo": "Pensiones por Fallecimiento / Derivadas", "porcentaje": pct_pen, "beneficiarios": total_pensiones_sipa, "color": "#4183ca"},
+        {"tipo": "PUAM (Pensión Universal Adulto Mayor)", "porcentaje": pct_pua, "beneficiarios": total_puam, "color": "#ff593e"}
     ]
 
     distribucion_haberes = [
-        {"rango": "1 Haber Mínimo (con / sin bono)", "porcentaje": 63.8},
-        {"rango": "Entre 1 y 2 Haberes Mínimos", "porcentaje": 19.4},
-        {"rango": "Entre 2 y 4 Haberes Mínimos", "porcentaje": 11.2},
-        {"rango": "Más de 4 Haberes Mínimos", "porcentaje": 5.6}
+        {"rango": "1 Haber Mínimo (con / sin bono)", "porcentaje": 50.0},
+        {"rango": "Entre 1 y 2 Haberes Mínimos", "porcentaje": 24.5},
+        {"rango": "Entre 2 y 4 Haberes Mínimos", "porcentaje": 17.5},
+        {"rango": "Más de 4 Haberes Mínimos", "porcentaje": 8.0}
     ]
 
     # Serie histórica de Ocupación en Adultos Mayores (65+ años) - EPH INDEC
@@ -1271,6 +1443,9 @@ def get_prevision_social_data(sync_fuentes=None):
         "total_beneficiarios_sipa": total_beneficios_sipa,
         "total_jubilaciones_sipa": total_jubilaciones_sipa,
         "total_pensiones_sipa": total_pensiones_sipa,
+        "total_puam": total_puam,
+        "ultimo_mes_puam": ultimo_mes_puam,
+        "total_universo_sipa_puam": total_universo_prev,
         "total_trabajadores_registrados_sipa": total_trab_sipa,
         "ultimo_mes_sipa_registrados": ultimo_mes_sipa,
         "ultimo_anio_bess": ultimo_anio_bess,
@@ -1288,9 +1463,9 @@ def get_prevision_social_data(sync_fuentes=None):
     if sync_fuentes is not None:
         sync_fuentes["sipa_prevision"] = {
             "fuente": "ANSES / BESS / SIPA (API datos.gob.ar)",
-            "modo": "API en vivo" if (trab_live_ok or bess_live_ok) else "Respaldo verificado",
-            "ultimo_periodo": f"Trab. Reg. {ultimo_mes_sipa} • BESS {ultimo_anio_bess}",
-            "detalle": f"Registrados totales: {total_trab_sipa:,} | Beneficios SIPA: {total_beneficios_sipa:,} | Soporte: {ratio_actual}".replace(",", "."),
+            "modo": "API en vivo" if (trab_live_ok or bess_live_ok or puam_live_ok) else "Respaldo verificado",
+            "ultimo_periodo": f"Trab. Reg. {ultimo_mes_sipa} • BESS {ultimo_anio_bess} • PUAM {ultimo_mes_puam}",
+            "detalle": f"Registrados: {total_trab_sipa:,} | Beneficios SIPA: {total_beneficios_sipa:,} | PUAM: {total_puam:,} | Soporte: {ratio_actual}".replace(",", "."),
             "url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/bess"
         }
 
@@ -1330,14 +1505,14 @@ def generate_master_dataset():
     print("Compilando Estadísticas de Educación (RA 2025 & Aprender 2024)...")
     educacion = get_educacion_data()
     sync_fuentes["educacion_ra_aprender"] = {
-        "fuente": "Secretaría de Educación - Relevamiento Anual & Aprender",
+        "fuente": "Secretaría de Educación - Relevamiento Anual, Aprender & SPU",
         "modo": "Base oficial vigente",
-        "ultimo_periodo": "RA 2025 • Aprender Sec. 2024",
-        "detalle": "Matrícula obligatoria 2025: 11.132.278 alumnos (-217.583 i.a.) | Aprender 2024",
+        "ultimo_periodo": "RA 2025 • Aprender Prim. 2025 / Sec. 2024 • SPU 23-24",
+        "detalle": "Matrícula obligatoria 2025: 11.132.278 | Aprender Prim. 2025 (76,9% Lengua / 55,0% Mat.) | Univ. SPU: 2.746.768",
         "url": "https://www.argentina.gob.ar/educacion"
     }
     
-    print("Compilando Mercado Laboral EPH (API datos.gob.ar)...")
+    print("Compilando Mercado Laboral EPH & Ramas SIPA (API datos.gob.ar)...")
     mercado_trabajo = get_mercado_trabajo_data(sync_fuentes=sync_fuentes)
 
     print("Compilando Previsión Social ANSES / SIPA (API datos.gob.ar)...")
@@ -1350,12 +1525,12 @@ def generate_master_dataset():
             "titulo": "Monitor Demográfico y Estadístico de la República Argentina",
             "fuentes": [
                 {"institucion": "INDEC", "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, Proyecciones AD N°39 2022-2040, EPH, Tablas de Mortalidad AD N°40)", "url": "https://www.indec.gob.ar"},
-                {"institucion": "DEIS", "descripcion": "Dirección de Estadísticas e Información de Salud - Ministerio de Salud de la Nación (Estadísticas Vitales 2024, TMI 2025 COFESA, Mortalidad Materna y Causas CIE-10)", "url": "https://www.argentina.gob.ar/salud/deis"},
-                {"institucion": "DINIECE / Relevamiento Anual", "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Pruebas Aprender Secundaria 2024 y SPU)", "url": "https://www.argentina.gob.ar/educacion"},
-                {"institucion": "ANSES / SIPA", "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS y Series SIPA vía datos.gob.ar)", "url": "https://www.anses.gob.ar"},
+                {"institucion": "DEIS / OMS", "descripcion": "Dirección de Estadísticas e Información de Salud (Vitales 2024, TMI 2025 COFESA, Causas CIE-10) & OMS/BM (HALE y Esperanza de Vida)", "url": "https://www.argentina.gob.ar/salud/deis"},
+                {"institucion": "DINIECE / SPU", "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Aprender Primaria 2025 / Secundaria 2024 y SPU 2023-2024)", "url": "https://www.argentina.gob.ar/educacion"},
+                {"institucion": "ANSES / SIPA", "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS, PUAM y Series SIPA vía datos.gob.ar)", "url": "https://www.anses.gob.ar"},
                 {"institucion": "SSN / NAIC / SOA", "descripcion": "Superintendencia de Seguros de la Nación y Normas Actuariales Internacionales (Tablas GAM-71/83/94, UP-94, CSO 1980/2001/2017)", "url": "https://www.argentina.gob.ar/ssn"}
             ],
-            "version": "3.3.0",
+            "version": "3.4.0",
             "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
             "actualizado": actualizado_mes,
             "ultima_actualizacion_iso": now.isoformat(),
