@@ -1,13 +1,19 @@
 {
-  "fecha_chequeo": "2026-12-05T21:50:00.035794",
+  "fecha_chequeo": "2026-12-06T09:11:32.471041",
   "fuentes": {
     "DATOS_GOB_AR_API": {
-      "error": "HTTPSConnectionPool(host='apis.datos.gob.ar', port=443): Read timed out. (read timeout=12)",
-      "ok": false
+      "status_code": 200,
+      "last_modified": "N/A",
+      "etag": "N/A",
+      "ok": true
     },
     "WORLD_BANK_API": {
+      "error": "HTTPSConnectionPool(host='api.worldbank.org', port=443): Read timed out. (read timeout=20)",
+      "ok": false
+    },
+    "WHO_GHO_API": {
       "status_code": 200,
-      "last_modified": "Sat, 05 Dec 2026 21:49:20 GMT",
+      "last_modified": "N/A",
       "etag": "N/A",
       "ok": true
     },
@@ -25,19 +31,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Sat, 05 Dec 2026 16:18:07 GMT",
+      "last_modified": "Sun, 06 Dec 2026 06:49:33 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sat, 05 Dec 2026 17:52:49 GMT",
+      "last_modified": "Sun, 06 Dec 2026 05:46:18 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Sat, 05 Dec 2026 21:49:33 GMT",
+      "last_modified": "Sun, 06 Dec 2026 12:10:51 GMT",
       "etag": "N/A",
       "ok": true
     }
@@ -57,6 +63,13 @@
       "detalle": "Proyecciones oficiales por sexo y edad 2022-2040 publicadas en Oct 2025",
       "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-84"
     },
+    "oms_hale": {
+      "fuente": "OMS - Global Health Observatory (HALE)",
+      "modo": "API en vivo",
+      "ultimo_periodo": "2023",
+      "detalle": "HALE al nacer: 66.4 años (M 67.4 / V 65.3)",
+      "url": "https://www.who.int/data/gho"
+    },
     "deis_vitales": {
       "fuente": "DEIS - Estadísticas Vitales (API datos.gob.ar + Anuario 2024 / COFESA 2025)",
       "modo": "API en vivo",
@@ -65,10 +78,10 @@
       "url": "https://www.argentina.gob.ar/salud/deis"
     },
     "educacion_ra_aprender": {
-      "fuente": "Secretaría de Educación - Relevamiento Anual & Aprender",
+      "fuente": "Secretaría de Educación - Relevamiento Anual, Aprender & SPU",
       "modo": "Base oficial vigente",
-      "ultimo_periodo": "RA 2025 • Aprender Sec. 2024",
-      "detalle": "Matrícula obligatoria 2025: 11.132.278 alumnos (-217.583 i.a.) | Aprender 2024",
+      "ultimo_periodo": "RA 2025 • Aprender Prim. 2025 / Sec. 2024 • SPU 23-24",
+      "detalle": "Matrícula obligatoria 2025: 11.132.278 | Aprender Prim. 2025 (76,9% Lengua / 55,0% Mat.) | Univ. SPU: 2.746.768",
       "url": "https://www.argentina.gob.ar/educacion"
     },
     "indec_eph": {
@@ -78,11 +91,18 @@
       "detalle": "Actividad 48.9% | Empleo 45.0% | Desocupación 7.9% | Informalidad asal. 37.9%",
       "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58"
     },
+    "sipa_ramas": {
+      "fuente": "INDEC / SIPA - Puestos Registrados por Rama (API datos.gob.ar)",
+      "modo": "API en vivo",
+      "ultimo_periodo": "2026-T2",
+      "detalle": "Total asalariados registrados: 10.879.689 puestos (2026-T2)",
+      "url": "https://www.argentina.gob.ar/trabajo/estadisticas"
+    },
     "sipa_prevision": {
       "fuente": "ANSES / BESS / SIPA (API datos.gob.ar)",
       "modo": "API en vivo",
-      "ultimo_periodo": "Trab. Reg. 2026-07 • BESS 2025",
-      "detalle": "Registrados totales: 12.725.996 | Beneficios SIPA: 7.278.676 | Soporte: 1.41",
+      "ultimo_periodo": "Trab. Reg. 2026-07 • BESS 2025 • PUAM 2025-09",
+      "detalle": "Registrados: 12.725.996 | Beneficios SIPA: 7.278.676 | PUAM: 216.874 | Soporte: 1.41",
       "url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/bess"
     }
   }
