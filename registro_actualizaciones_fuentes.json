@@ -1,5 +1,5 @@
 {
-  "fecha_chequeo": "2026-12-06T09:11:32.471041",
+  "fecha_chequeo": "2026-12-13T05:33:34.283074",
   "fuentes": {
     "DATOS_GOB_AR_API": {
       "status_code": 200,
@@ -8,8 +8,10 @@
       "ok": true
     },
     "WORLD_BANK_API": {
-      "error": "HTTPSConnectionPool(host='api.worldbank.org', port=443): Read timed out. (read timeout=20)",
-      "ok": false
+      "status_code": 200,
+      "last_modified": "Sun, 13 Dec 2026 05:33:06 GMT",
+      "etag": "N/A",
+      "ok": true
     },
     "WHO_GHO_API": {
       "status_code": 200,
@@ -31,19 +33,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Sun, 06 Dec 2026 06:49:33 GMT",
+      "last_modified": "Sun, 13 Dec 2026 05:33:12 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sun, 06 Dec 2026 05:46:18 GMT",
+      "last_modified": "Sun, 13 Dec 2026 00:09:49 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Sun, 06 Dec 2026 12:10:51 GMT",
+      "last_modified": "Sun, 13 Dec 2026 01:43:36 GMT",
       "etag": "N/A",
       "ok": true
     }
