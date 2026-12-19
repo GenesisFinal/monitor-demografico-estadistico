@@ -1,5 +1,5 @@
 {
-  "fecha_chequeo": "2026-12-13T05:33:34.283074",
+  "fecha_chequeo": "2026-12-19T18:11:30.179109",
   "fuentes": {
     "DATOS_GOB_AR_API": {
       "status_code": 200,
@@ -8,10 +8,10 @@
       "ok": true
     },
     "WORLD_BANK_API": {
-      "status_code": 200,
-      "last_modified": "Sun, 13 Dec 2026 05:33:06 GMT",
+      "status_code": 502,
+      "last_modified": "N/A",
       "etag": "N/A",
-      "ok": true
+      "ok": false
     },
     "WHO_GHO_API": {
       "status_code": 200,
@@ -33,19 +33,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Sun, 13 Dec 2026 05:33:12 GMT",
+      "last_modified": "Sat, 19 Dec 2026 16:23:13 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sun, 13 Dec 2026 00:09:49 GMT",
+      "last_modified": "Sat, 19 Dec 2026 14:39:14 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Sun, 13 Dec 2026 01:43:36 GMT",
+      "last_modified": "Sat, 19 Dec 2026 10:15:12 GMT",
       "etag": "N/A",
       "ok": true
     }
@@ -53,9 +53,9 @@
   "sincronizacion_datos": {
     "esperanza_vida_bm": {
       "fuente": "Banco Mundial / OMS (Indicadores WDI)",
-      "modo": "API en vivo",
+      "modo": "Respaldo verificado",
       "ultimo_periodo": "2024",
-      "detalle": "Esperanza de vida al nacer: 77.5 años (M 80.0 / V 75.0)",
+      "detalle": "Esperanza de vida al nacer 2024: 77.5 años (M 80.0 / V 75.0)",
       "url": "https://api.worldbank.org"
     },
     "indec_proyecciones": {

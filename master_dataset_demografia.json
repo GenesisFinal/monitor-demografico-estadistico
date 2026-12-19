@@ -31,14 +31,14 @@
     "version": "3.4.0",
     "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
     "actualizado": "Diciembre 2026",
-    "ultima_actualizacion_iso": "2026-12-13T05:33:12.662082",
-    "ultima_actualizacion_legible": "13/12/2026 05:33",
+    "ultima_actualizacion_iso": "2026-12-19T18:11:11.427863",
+    "ultima_actualizacion_legible": "19/12/2026 18:11",
     "sync_fuentes": {
       "esperanza_vida_bm": {
         "fuente": "Banco Mundial / OMS (Indicadores WDI)",
-        "modo": "API en vivo",
+        "modo": "Respaldo verificado",
         "ultimo_periodo": "2024",
-        "detalle": "Esperanza de vida al nacer: 77.5 años (M 80.0 / V 75.0)",
+        "detalle": "Esperanza de vida al nacer 2024: 77.5 años (M 80.0 / V 75.0)",
         "url": "https://api.worldbank.org"
       },
       "indec_proyecciones": {
