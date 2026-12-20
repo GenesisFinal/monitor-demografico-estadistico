@@ -1,5 +1,5 @@
 {
-  "fecha_chequeo": "2026-12-19T18:11:30.179109",
+  "fecha_chequeo": "2026-12-20T00:26:35.198649",
   "fuentes": {
     "DATOS_GOB_AR_API": {
       "status_code": 200,
@@ -8,10 +8,10 @@
       "ok": true
     },
     "WORLD_BANK_API": {
-      "status_code": 502,
-      "last_modified": "N/A",
+      "status_code": 200,
+      "last_modified": "Sun, 20 Dec 2026 03:26:20 GMT",
       "etag": "N/A",
-      "ok": false
+      "ok": true
     },
     "WHO_GHO_API": {
       "status_code": 200,
@@ -33,19 +33,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Sat, 19 Dec 2026 16:23:13 GMT",
+      "last_modified": "Sun, 20 Dec 2026 03:19:14 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sat, 19 Dec 2026 14:39:14 GMT",
+      "last_modified": "Sun, 20 Dec 2026 03:18:55 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Sat, 19 Dec 2026 10:15:12 GMT",
+      "last_modified": "Sat, 19 Dec 2026 19:45:07 GMT",
       "etag": "N/A",
       "ok": true
     }
@@ -53,9 +53,9 @@
   "sincronizacion_datos": {
     "esperanza_vida_bm": {
       "fuente": "Banco Mundial / OMS (Indicadores WDI)",
-      "modo": "Respaldo verificado",
+      "modo": "API en vivo",
       "ultimo_periodo": "2024",
-      "detalle": "Esperanza de vida al nacer 2024: 77.5 años (M 80.0 / V 75.0)",
+      "detalle": "Esperanza de vida al nacer: 77.5 años (M 80.0 / V 75.0)",
       "url": "https://api.worldbank.org"
     },
     "indec_proyecciones": {
@@ -73,10 +73,10 @@
       "url": "https://www.who.int/data/gho"
     },
     "deis_vitales": {
-      "fuente": "DEIS - Estadísticas Vitales (API datos.gob.ar + Anuario 2024 / COFESA 2025)",
+      "fuente": "DEIS - Estadísticas Vitales (Anuario 2025 Serie 5 N° 69 + API datos.gob.ar)",
       "modo": "API en vivo",
-      "ultimo_periodo": "TMI 2025 (8.0‰) • Anuario 2024",
-      "detalle": "Nacidos vivos 2025 prelim.: 401.245 | Defunciones 2024: 376.405 | Serie API TMI hasta 2024",
+      "ultimo_periodo": "Anuario 2025 (TMI 8.0‰ • RMM 3.3)",
+      "detalle": "Nacidos vivos 2025: 401.245 | Defunciones 2025: 354.510 | Saldo: +46.735 | Serie API TMI hasta 2024",
       "url": "https://www.argentina.gob.ar/salud/deis"
     },
     "educacion_ra_aprender": {
@@ -87,10 +87,10 @@
       "url": "https://www.argentina.gob.ar/educacion"
     },
     "indec_eph": {
-      "fuente": "INDEC - Encuesta Permanente de Hogares (API datos.gob.ar)",
-      "modo": "API en vivo",
-      "ultimo_periodo": "2026-T2",
-      "detalle": "Actividad 48.9% | Empleo 45.0% | Desocupación 7.9% | Informalidad asal. 37.9%",
+      "fuente": "INDEC - EPH (API datos.gob.ar + Informe Técnico 2026-T3)",
+      "modo": "API en vivo + Informe oficial",
+      "ultimo_periodo": "2026-T3",
+      "detalle": "Actividad 48.6% | Empleo 44.6% | Desocupación 8.3% | Informalidad asal. 37.3%",
       "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58"
     },
     "sipa_ramas": {
@@ -101,10 +101,10 @@
       "url": "https://www.argentina.gob.ar/trabajo/estadisticas"
     },
     "sipa_prevision": {
-      "fuente": "ANSES / BESS / SIPA (API datos.gob.ar)",
-      "modo": "API en vivo",
-      "ultimo_periodo": "Trab. Reg. 2026-07 • BESS 2025 • PUAM 2025-09",
-      "detalle": "Registrados: 12.725.996 | Beneficios SIPA: 7.278.676 | PUAM: 216.874 | Soporte: 1.41",
+      "fuente": "ANSES / BESS 09-2026 / SIPA 09-2026 (Planillas oficiales + API datos.gob.ar)",
+      "modo": "API en vivo + Planillas oficiales",
+      "ultimo_periodo": "Trab. Reg. 2026-09 • BESS 2026-09 • PUAM 2026-09",
+      "detalle": "Registrados: 12.737.559 | Beneficios SIPA: 7.255.078 | PUAM: 227.317 | Soporte: 1.42",
       "url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/bess"
     }
   }
