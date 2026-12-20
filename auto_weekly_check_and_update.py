@@ -43,14 +43,14 @@ FUENTES_ENDPOINTS = {
     "INDEC_CALENDARIO": ("https://www.indec.gob.ar/indec/web/Calendario-Fecha-0", "HEAD"),
     "INDEC_EPH": ("https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58", "HEAD"),
     "DEIS_ESTADISTICAS": ("https://www.argentina.gob.ar/salud/deis", "HEAD"),
-    "ANSES_BESS": ("https://www.argentina.gob.ar/anses", "HEAD"),
+    "ANSES_BESS": ("https://www.argentina.gob.ar/trabajo/seguridadsocial/bess", "HEAD"),
     "SSN_CIRCULARES": ("https://www.argentina.gob.ar/ssn", "HEAD")
 }
 
 def check_sources_for_updates():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Iniciando chequeo y sincronización automática de fuentes...")
-    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MonitorDemograficoBot/3.4"}
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MonitorDemograficoBot/3.5"}
     
     status_report = {}
     for name, (url, method) in FUENTES_ENDPOINTS.items():
