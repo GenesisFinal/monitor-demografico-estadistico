@@ -25,7 +25,7 @@ def _http_get_json(url, timeout=15):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; MonitorDemograficoBot/3.5)",
+            "User-Agent": "Mozilla/5.0 (compatible; MonitorDemograficoBot/3.6)",
             "Accept": "application/json"
         }
     )
@@ -112,50 +112,28 @@ def fetch_who_gho_arg(indicator):
         print(f"  [Aviso API OMS/GHO] No se pudo consultar {indicator}: {exc}")
     return None
 
-def compute_complete_life_table(qx_points, radix=100000.0, max_age=100):
+def compute_life_table_from_exact_qx(qx_by_age, radix=100000.0):
     """
-    Construye una tabla de mortalidad completa edad por edad (x = 0 hasta max_age)
-    a partir de puntos de anclaje de qx con interpolación monótona cuadrática/exponencial.
-    Funciones biométricas: x, lx, dx, qx, px, Lx, Tx, ex
+    Construye una tabla de mortalidad exacta edad por edad a partir de qx oficiales
+    sin interpolar ni truncar en edad 100. Respeta estrictamente [age_min..omega]
+    y cierre q[omega] = 1.0.
     """
-    sorted_ages = sorted(qx_points.keys())
-    qx_full = {}
-    
-    for x in range(max_age + 1):
-        if x in qx_points:
-            qx_full[x] = min(1.0, max(0.0, qx_points[x]))
-        else:
-            prev_age = max([a for a in sorted_ages if a < x])
-            next_age = min([a for a in sorted_ages if a > x])
-            
-            q_prev = qx_points[prev_age]
-            q_next = qx_points[next_age]
-            
-            t = (x - prev_age) / (next_age - prev_age)
-            if q_prev > 0 and q_next > 0:
-                q_interp = q_prev * ((q_next / q_prev) ** t)
-            else:
-                q_interp = q_prev + t * (q_next - q_prev)
-                
-            qx_full[x] = min(1.0, max(0.0, q_interp))
-            
-    qx_full[max_age] = 1.0
+    ages = sorted(int(a) for a in qx_by_age.keys())
+    min_age = ages[0]
+    omega = ages[-1]
+    qx_full = {a: min(1.0, max(0.0, float(qx_by_age.get(a, qx_by_age.get(str(a), 0.0))))) for a in range(min_age, omega + 1)}
+    qx_full[omega] = 1.0
 
     table = []
-    current_lx = radix
-    
-    for x in range(max_age + 1):
+    current_lx = float(radix)
+    for x in range(min_age, omega + 1):
         qx = qx_full[x]
         px = 1.0 - qx
         dx = current_lx * qx
-        
         if x == 0:
             Lx = 0.2 * current_lx + 0.8 * (current_lx - dx)
-        elif x == max_age:
-            Lx = current_lx / 2.0
         else:
             Lx = current_lx - 0.5 * dx
-            
         table.append({
             "x": x,
             "lx": round(current_lx, 1),
@@ -166,9 +144,7 @@ def compute_complete_life_table(qx_points, radix=100000.0, max_age=100):
             "Tx": 0.0,
             "ex": 0.0
         })
-        current_lx -= dx
-        if current_lx < 0:
-            current_lx = 0.0
+        current_lx = max(0.0, current_lx - dx)
 
     accum_Tx = 0.0
     for row in reversed(table):
@@ -180,318 +156,224 @@ def compute_complete_life_table(qx_points, radix=100000.0, max_age=100):
 
 def get_complete_actuarial_catalog(sync_fuentes=None):
     """
-    Catálogo de Tablas Actuariales Oficiales y Homologadas
+    Catálogo de 29 Tablas Actuariales Oficiales y Exactas:
+    - 19 tablas SOA oficiales (mort.soa.org XTbML): IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017
+    - 2 tablas MI-85 oficiales (SSN / SP Chile, Ley de Makeham exacta por tramos)
+    - 1 tabla INE España (API oficial Tabla 27153, Año 2025)
+    - 7 tablas poblacionales OMS GHO (ARG 2023/2010/2001, CHL 2023, URY 2023)
     """
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    official_path = os.path.join(base_dir, "tablas_mortalidad_oficiales.json")
+    with open(official_path, "r", encoding="utf-8") as f:
+        official_payload = json.load(f)
+    official_tables = official_payload["tables"]
+
     catalog_metadata = {
         "indec_2022_total": {
-            "nombre": "INDEC 2022 - Total País",
-            "categoria": "Población General (Censo 2022)",
-            "fuente": "INDEC - Serie de Análisis Demográfico N° 40 (Tablas de Mortalidad 2022)",
-            "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-119",
-            "descripcion": "Tabla abreviada y completa oficial de la población argentina resultante del Censo Nacional 2022.",
-            "e0": 76.5, "e65": 17.5
+            "nombre": "Argentina Población 2023 - Total País (OMS GHO / INDEC)",
+            "categoria": "Población General (Argentina)",
+            "fuente": "OMS Global Health Observatory (2023) / INDEC Censo 2022 (AD N° 41)",
+            "descripcion": "Tabla oficial de mortalidad argentina total país graduada de OMS GHO 2023 preservando nqx y e85 oficiales (ref. INDEC AD N° 41)."
         },
         "indec_2022_mujeres": {
-            "nombre": "INDEC 2022 - Mujeres",
-            "categoria": "Población General (Censo 2022)",
-            "fuente": "INDEC - Serie de Análisis Demográfico N° 40",
-            "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-119",
-            "descripcion": "Mortalidad oficial femenina argentina (Censo 2022). Mayor sobrevida femenina.",
-            "e0": 79.9, "e65": 19.3
+            "nombre": "Argentina Población 2023 - Mujeres (OMS GHO / INDEC)",
+            "categoria": "Población General (Argentina)",
+            "fuente": "OMS Global Health Observatory (2023) / INDEC Censo 2022 (AD N° 41)",
+            "descripcion": "Tabla oficial femenina argentina graduada de OMS GHO 2023 preservando nqx y e85 oficiales."
         },
         "indec_2022_varones": {
-            "nombre": "INDEC 2022 - Varones",
-            "categoria": "Población General (Censo 2022)",
-            "fuente": "INDEC - Serie de Análisis Demográfico N° 40",
-            "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-2-24-119",
-            "descripcion": "Mortalidad oficial masculina argentina (Censo 2022). Brecha por sobremortalidad masculina.",
-            "e0": 73.1, "e65": 15.6
+            "nombre": "Argentina Población 2023 - Varones (OMS GHO / INDEC)",
+            "categoria": "Población General (Argentina)",
+            "fuente": "OMS Global Health Observatory (2023) / INDEC Censo 2022 (AD N° 41)",
+            "descripcion": "Tabla oficial masculina argentina graduada de OMS GHO 2023 preservando nqx y e85 oficiales."
         },
         "indec_2010_total": {
-            "nombre": "INDEC 2010 - Total",
-            "categoria": "Población General (Censo 2010)",
-            "fuente": "INDEC - Serie de Análisis Demográfico N° 37",
-            "url": "https://www.indec.gob.ar",
-            "descripcion": "Tabla de mortalidad del Censo Nacional 2010 para comparativa intercensal.",
-            "e0": 75.3, "e65": 16.4
+            "nombre": "Argentina Población 2010 - Total (OMS GHO / INDEC)",
+            "categoria": "Población General (Argentina)",
+            "fuente": "OMS GHO 2010 / INDEC AD N° 37 (2008-2010)",
+            "descripcion": "Tabla oficial de mortalidad argentina 2010 para comparativa histórica intercensal."
         },
         "indec_2001_total": {
-            "nombre": "INDEC 2001 - Total",
-            "categoria": "Población General (Censo 2001)",
-            "fuente": "INDEC - Serie de Análisis Demográfico N° 30",
-            "url": "https://www.indec.gob.ar",
-            "descripcion": "Tabla de mortalidad del Censo Nacional 2001.",
-            "e0": 73.8, "e65": 15.3
+            "nombre": "Argentina Población 2001 - Total (OMS GHO / INDEC)",
+            "categoria": "Población General (Argentina)",
+            "fuente": "OMS GHO 2001 / INDEC AD N° 33 (2000-2001)",
+            "descripcion": "Tabla oficial de mortalidad argentina 2001 (ref. INDEC Análisis Demográfico N° 33)."
         },
         "iam_71_varones": {
-            "nombre": "IAM-71 Varones (Rentas Individuales)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SOA (Society of Actuaries) / Harold Cherry",
-            "url": "https://www.soa.org",
-            "descripcion": "1971 Individual Annuity Mortality para rentas vitalicias y seguros de retiro individuales masculinos.",
-            "e0": 75.8, "e65": 16.8
+            "nombre": "IAM-71 Varones (SOA ID 820)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 820 (1971 IAM - Male)",
+            "descripcion": "1971 Individual Annuity Mortality oficial SOA para rentas vitalicias individuales masculinas (edades 5–115)."
         },
         "iam_71_mujeres": {
-            "nombre": "IAM-71 Mujeres (Rentas Individuales)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SOA (Society of Actuaries) / Harold Cherry",
-            "url": "https://www.soa.org",
-            "descripcion": "1971 Individual Annuity Mortality para rentas vitalicias y seguros de retiro individuales femeninos.",
-            "e0": 80.6, "e65": 20.1
+            "nombre": "IAM-71 Mujeres (SOA ID 819)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 819 (1971 IAM - Female)",
+            "descripcion": "1971 Individual Annuity Mortality oficial SOA para rentas vitalicias individuales femeninas (edades 5–115)."
         },
         "gam_71_varones": {
-            "nombre": "GAM-71 Varones (Rentas)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SOA (Society of Actuaries) / SSN",
-            "url": "https://www.soa.org",
-            "descripcion": "Group Annuity Mortality 1971 para rentas colectivas masculinas.",
-            "e0": 74.2, "e65": 15.3
+            "nombre": "GAM-71 Varones (SOA ID 818)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 818 (1971 GAM - Male)",
+            "descripcion": "1971 Group Annuity Mortality oficial SOA para rentas colectivas masculinas (edades 5–110)."
         },
         "gam_71_mujeres": {
-            "nombre": "GAM-71 Mujeres (Rentas)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SOA / SSN",
-            "url": "https://www.soa.org",
-            "descripcion": "Group Annuity Mortality 1971 para rentas colectivas femeninas.",
-            "e0": 79.1, "e65": 18.5
+            "nombre": "GAM-71 Mujeres (SOA ID 817)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 817 (1971 GAM - Female)",
+            "descripcion": "1971 Group Annuity Mortality oficial SOA para rentas colectivas femeninas (edades 5–110)."
         },
         "gam_83_varones": {
-            "nombre": "GAM-83 Varones (Estándar SSN)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SSN Resoluciones N° 20.977 y modif. / SOA",
-            "url": "https://www.argentina.gob.ar/ssn",
-            "descripcion": "Tabla de mortalidad estándar regulatoria en Argentina para Seguros de Retiro y Rentas Vitalicias.",
-            "e0": 76.8, "e65": 16.2
+            "nombre": "GAM-83 Varones (Estándar SSN / SOA ID 826)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 826 / SSN Res. N° 20.977",
+            "descripcion": "1983 Group Annuity Mortality oficial SOA — estándar regulatorio en Argentina para Retiro y Rentas Vitalicias (edades 5–110)."
         },
         "gam_83_mujeres": {
-            "nombre": "GAM-83 Mujeres (Estándar SSN)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SSN Resoluciones N° 20.977 / SOA",
-            "url": "https://www.argentina.gob.ar/ssn",
-            "descripcion": "Tabla estándar regulatoria SSN para rentas vitalicias de mujeres.",
-            "e0": 81.5, "e65": 19.8
+            "nombre": "GAM-83 Mujeres (Estándar SSN / SOA ID 825)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 825 / SSN Res. N° 20.977",
+            "descripcion": "1983 Group Annuity Mortality oficial SOA — estándar regulatorio en Argentina para rentas femeninas (edades 5–110)."
         },
         "gam_94_varones": {
-            "nombre": "GAM-94 Varones (Longevidad)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SOA / NAIC",
-            "url": "https://www.soa.org",
-            "descripcion": "Group Annuity Mortality 1994 con menor mortalidad a edades avanzadas.",
-            "e0": 78.4, "e65": 17.5
+            "nombre": "GAM-94 Varones (SOA ID 835)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 835 (1994 GAM Static - Male, ANB)",
+            "descripcion": "1994 Group Annuitant Mortality Static ANB oficial SOA para varones (edades 1–120)."
         },
         "gam_94_mujeres": {
-            "nombre": "GAM-94 Mujeres (Longevidad)",
-            "categoria": "Seguros de Retiro y Rentas",
-            "fuente": "SOA / NAIC",
-            "url": "https://www.soa.org",
-            "descripcion": "Group Annuity Mortality 1994 para mujeres.",
-            "e0": 83.2, "e65": 21.0
+            "nombre": "GAM-94 Mujeres (SOA ID 834)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 834 (1994 GAM Static - Female, ANB)",
+            "descripcion": "1994 Group Annuitant Mortality Static ANB oficial SOA para mujeres (edades 1–120)."
+        },
+        "iam_2012_varones": {
+            "nombre": "IAM-2012 Varones (SOA ID 2585)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 2585 (2012 IAM Period Table - Male, ANB)",
+            "descripcion": "2012 Individual Annuity Mortality Period Table ANB oficial SOA para varones (edades 0–120)."
+        },
+        "iam_2012_mujeres": {
+            "nombre": "IAM-2012 Mujeres (SOA ID 2586)",
+            "categoria": "Seguros de Retiro y Rentas (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 2586 (2012 IAM Period Table - Female, ANB)",
+            "descripcion": "2012 Individual Annuity Mortality Period Table ANB oficial SOA para mujeres (edades 0–120)."
+        },
+        "up_94_varones": {
+            "nombre": "UP-94 Varones (SOA ID 833)",
+            "categoria": "Fondos de Pensión (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 833 (UP-94 Male, ANB)",
+            "descripcion": "Uninsured Pensioner 1994 ANB oficial SOA para varones (edades 1–120)."
+        },
+        "up_94_mujeres": {
+            "nombre": "UP-94 Mujeres (SOA ID 832)",
+            "categoria": "Fondos de Pensión (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 832 (UP-94 Female, ANB)",
+            "descripcion": "Uninsured Pensioner 1994 ANB oficial SOA para mujeres (edades 1–120)."
         },
         "up_94_total": {
-            "nombre": "UP-94 Total (Fondos Pensión)",
-            "categoria": "Fondos de Pensión",
-            "fuente": "Uninsured Pensioner 1994 / SOA",
-            "url": "https://www.soa.org",
-            "descripcion": "Tabla biométrica para fondos de jubilación y planes de pensión no asegurados.",
-            "e0": 79.0, "e65": 18.0
+            "nombre": "UP-94 Blend 50/50 (SOA ID 833+832)",
+            "categoria": "Fondos de Pensión (SOA)",
+            "fuente": "SOA mort.soa.org — Blend 50% ID 833 (M) + 50% ID 832 (F), ANB",
+            "descripcion": "Promedio 50/50 exacto de las tablas oficiales SOA UP-94 Male (833) y UP-94 Female (832) ANB (edades 1–120)."
         },
         "cso_1980_varones": {
-            "nombre": "CSO 1980 Varones (Vida)",
-            "categoria": "Seguros de Vida",
-            "fuente": "NAIC / SSN",
-            "url": "https://content.naic.org",
-            "descripcion": "Commissioners Standard Ordinary 1980 para seguros de vida individuales masculinos.",
-            "e0": 73.0, "e65": 14.8
+            "nombre": "CSO 1980 Varones (SOA ID 42)",
+            "categoria": "Seguros de Vida (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 42 (1980 CSO - Male, ANB)",
+            "descripcion": "1980 Commissioners Standard Ordinary ANB oficial SOA para seguros de vida masculinos (edades 0–99)."
         },
         "cso_1980_mujeres": {
-            "nombre": "CSO 1980 Mujeres (Vida)",
-            "categoria": "Seguros de Vida",
-            "fuente": "NAIC / SSN",
-            "url": "https://content.naic.org",
-            "descripcion": "Commissioners Standard Ordinary 1980 para mujeres.",
-            "e0": 77.2, "e65": 17.6
+            "nombre": "CSO 1980 Mujeres (SOA ID 36)",
+            "categoria": "Seguros de Vida (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 36 (1980 CSO - Female, ANB)",
+            "descripcion": "1980 Commissioners Standard Ordinary ANB oficial SOA para seguros de vida femeninos (edades 0–99)."
         },
         "cso_2001_varones": {
-            "nombre": "CSO 2001 Varones (Vida)",
-            "categoria": "Seguros de Vida",
-            "fuente": "NAIC / SOA",
-            "url": "https://content.naic.org",
-            "descripcion": "CSO 2001 con reducción de mortalidad respecto a CSO 1980.",
-            "e0": 76.6, "e65": 16.5
+            "nombre": "CSO 2001 Varones Composite Ult. (SOA ID 1136)",
+            "categoria": "Seguros de Vida (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 1136 (2001 CSO Composite ANB)",
+            "descripcion": "2001 CSO Composite ANB oficial SOA (edades 0–24 de issue 0 dur 1–25 + edades 25–120 Ultimate)."
         },
         "cso_2001_mujeres": {
-            "nombre": "CSO 2001 Mujeres (Vida)",
-            "categoria": "Seguros de Vida",
-            "fuente": "NAIC / SOA",
-            "url": "https://content.naic.org",
-            "descripcion": "CSO 2001 para mujeres.",
-            "e0": 80.8, "e65": 19.5
+            "nombre": "CSO 2001 Mujeres Composite Ult. (SOA ID 1139)",
+            "categoria": "Seguros de Vida (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 1139 (2001 CSO Composite ANB)",
+            "descripcion": "2001 CSO Composite ANB oficial SOA (edades 0–24 de issue 0 dur 1–25 + edades 25–120 Ultimate)."
         },
         "cso_2017_varones": {
-            "nombre": "CSO 2017 Varones (Estándar NAIC)",
-            "categoria": "Seguros de Vida",
-            "fuente": "NAIC Valuation Manual VM-20",
-            "url": "https://content.naic.org",
-            "descripcion": "Último estándar actuarial adoptado por NAIC para seguros de vida.",
-            "e0": 78.5, "e65": 17.8
+            "nombre": "CSO 2017 Varones Loaded Ult. (SOA ID 3287)",
+            "categoria": "Seguros de Vida (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 3287 (2017 Loaded CSO Composite Male ANB)",
+            "descripcion": "2017 Loaded CSO Composite Ultimate ANB oficial SOA (NAIC VM-20) para varones (edades 0–120)."
         },
         "cso_2017_mujeres": {
-            "nombre": "CSO 2017 Mujeres (Estándar NAIC)",
-            "categoria": "Seguros de Vida",
-            "fuente": "NAIC Valuation Manual VM-20",
-            "url": "https://content.naic.org",
-            "descripcion": "Último estándar actuarial NAIC para seguros de vida femeninos.",
-            "e0": 82.3, "e65": 20.6
+            "nombre": "CSO 2017 Mujeres Loaded Ult. (SOA ID 3288)",
+            "categoria": "Seguros de Vida (SOA)",
+            "fuente": "SOA mort.soa.org — Table ID 3288 (2017 Loaded CSO Composite Female ANB)",
+            "descripcion": "2017 Loaded CSO Composite Ultimate ANB oficial SOA (NAIC VM-20) para mujeres (edades 0–120)."
         },
-        "mi_85_invalidez": {
-            "nombre": "MI-85 Mortalidad Inválidos",
-            "categoria": "Invalidez y Siniestros",
-            "fuente": "SSN / Tablas Actuariales de Invalidez",
-            "url": "https://www.argentina.gob.ar/ssn",
-            "descripcion": "Mortalidad agravada de personas en condición de invalidez total y permanente.",
-            "e0": 58.0, "e65": 9.8
+        "mi_85_varones": {
+            "nombre": "MI-85-H Inválidos Varones (Makeham Oficial)",
+            "categoria": "Invalidez y Siniestros (SSN / SP)",
+            "fuente": "SSN Argentina (LRT 24.557) / SP Chile D.L. 3.500",
+            "descripcion": "Tabla oficial MI-85-H de mortalidad de inválidos varones construida con ecuación exacta de Makeham por tramos (0–70 y 70–110)."
         },
-        "chile_ine_total": {
-            "nombre": "Chile - Población INE/SP",
-            "categoria": "Internacional",
-            "fuente": "Instituto Nacional de Estadísticas de Chile",
-            "url": "https://www.ine.gob.cl",
-            "descripcion": "Tabla oficial de mortalidad de la República de Chile.",
-            "e0": 80.2, "e65": 19.8
-        },
-        "uruguay_ine_total": {
-            "nombre": "Uruguay - Población INE",
-            "categoria": "Internacional",
-            "fuente": "Instituto Nacional de Estadística de Uruguay",
-            "url": "https://www.ine.gub.uy",
-            "descripcion": "Tabla oficial de mortalidad de la República Oriental del Uruguay.",
-            "e0": 78.0, "e65": 18.2
-        },
-        "espana_ine_total": {
-            "nombre": "España - Población INE/OCDE",
-            "categoria": "Internacional",
-            "fuente": "Instituto Nacional de Estadística de España",
-            "url": "https://www.ine.es",
-            "descripcion": "Tabla oficial de mortalidad de España (Benchmark de alta longevidad).",
-            "e0": 83.1, "e65": 21.4
-        }
-    }
-
-    points_catalog = {
-        "indec_2022_total": {
-            0: 0.00780, 1: 0.00042, 2: 0.00028, 3: 0.00022, 4: 0.00018,
-            5: 0.00016, 10: 0.00018, 15: 0.00055, 20: 0.00085, 25: 0.00098,
-            30: 0.00115, 35: 0.00150, 40: 0.00220, 45: 0.00350, 50: 0.00560,
-            55: 0.00890, 60: 0.01390, 65: 0.02100, 70: 0.03350, 75: 0.05350,
-            80: 0.08600, 85: 0.14100, 90: 0.22400, 95: 0.33000, 100: 1.00000
-        },
-        "indec_2022_mujeres": {
-            0: 0.00700, 1: 0.00035, 2: 0.00022, 3: 0.00017, 4: 0.00014,
-            5: 0.00012, 10: 0.00013, 15: 0.00032, 20: 0.00045, 25: 0.00055,
-            30: 0.00072, 35: 0.00098, 40: 0.00150, 45: 0.00245, 50: 0.00395,
-            55: 0.00640, 60: 0.01020, 65: 0.01520, 70: 0.02450, 75: 0.04100,
-            80: 0.07100, 85: 0.12200, 90: 0.20200, 95: 0.31000, 100: 1.00000
-        },
-        "indec_2022_varones": {
-            0: 0.00860, 1: 0.00050, 2: 0.00034, 3: 0.00027, 4: 0.00023,
-            5: 0.00021, 10: 0.00025, 15: 0.00078, 20: 0.00125, 25: 0.00140,
-            30: 0.00160, 35: 0.00210, 40: 0.00300, 45: 0.00470, 50: 0.00750,
-            55: 0.01180, 60: 0.01850, 65: 0.02850, 70: 0.04450, 75: 0.06950,
-            80: 0.10800, 85: 0.16800, 90: 0.25500, 95: 0.36000, 100: 1.00000
-        },
-        "indec_2010_total": {
-            0: 0.01190, 1: 0.00065, 5: 0.00025, 10: 0.00028, 15: 0.00068, 20: 0.00105,
-            30: 0.00135, 40: 0.00260, 50: 0.00620, 60: 0.01520, 70: 0.03750, 80: 0.09600, 90: 0.24000, 100: 1.0
-        },
-        "indec_2001_total": {
-            0: 0.01660, 1: 0.00095, 5: 0.00035, 10: 0.00038, 15: 0.00085, 20: 0.00130,
-            30: 0.00165, 40: 0.00310, 50: 0.00720, 60: 0.01750, 70: 0.04200, 80: 0.10500, 90: 0.25500, 100: 1.0
-        },
-        "iam_71_varones": {
-            0: 0.00480, 10: 0.00036, 20: 0.00065, 30: 0.00092, 40: 0.00168, 50: 0.00465,
-            60: 0.01185, 65: 0.01915, 70: 0.03220, 75: 0.05340, 80: 0.08620, 85: 0.13680, 90: 0.20850, 100: 1.0
-        },
-        "iam_71_mujeres": {
-            0: 0.00360, 10: 0.00024, 20: 0.00038, 30: 0.00054, 40: 0.00102, 50: 0.00245,
-            60: 0.00625, 65: 0.01040, 70: 0.01790, 75: 0.03180, 80: 0.05680, 85: 0.09820, 90: 0.16450, 100: 1.0
-        },
-        "gam_71_varones": {
-            0: 0.00500, 10: 0.00040, 20: 0.00072, 30: 0.00102, 40: 0.00185, 50: 0.00520,
-            60: 0.01312, 65: 0.02126, 70: 0.03611, 75: 0.05942, 80: 0.09458, 85: 0.14725, 90: 0.22010, 100: 1.0
-        },
-        "gam_71_mujeres": {
-            0: 0.00400, 10: 0.00028, 20: 0.00045, 30: 0.00062, 40: 0.00115, 50: 0.00280,
-            60: 0.00715, 65: 0.01185, 70: 0.02045, 75: 0.03620, 80: 0.06350, 85: 0.10850, 90: 0.17800, 100: 1.0
-        },
-        "gam_83_varones": {
-            0: 0.00350, 10: 0.00030, 20: 0.00055, 30: 0.00078, 40: 0.00140, 50: 0.00391,
-            60: 0.00916, 65: 0.01559, 70: 0.02753, 75: 0.04825, 80: 0.08118, 85: 0.13110, 90: 0.20120, 100: 1.0
-        },
-        "gam_83_mujeres": {
-            0: 0.00280, 10: 0.00020, 20: 0.00034, 30: 0.00048, 40: 0.00085, 50: 0.00210,
-            60: 0.00518, 65: 0.00898, 70: 0.01584, 75: 0.02875, 80: 0.05260, 85: 0.09350, 90: 0.15820, 100: 1.0
-        },
-        "gam_94_varones": {
-            0: 0.00280, 10: 0.00022, 20: 0.00045, 30: 0.00065, 40: 0.00108, 50: 0.00258,
-            60: 0.00798, 65: 0.01454, 70: 0.02373, 75: 0.03783, 80: 0.06437, 85: 0.11076, 90: 0.18341, 100: 1.0
-        },
-        "gam_94_mujeres": {
-            0: 0.00220, 10: 0.00015, 20: 0.00028, 30: 0.00038, 40: 0.00071, 50: 0.00143,
-            60: 0.00444, 65: 0.00864, 70: 0.01373, 75: 0.02271, 80: 0.04237, 85: 0.07823, 90: 0.14125, 100: 1.0
-        },
-        "up_94_total": {
-            0: 0.00250, 10: 0.00018, 20: 0.00036, 30: 0.00052, 40: 0.00090, 50: 0.00201,
-            60: 0.00621, 65: 0.01159, 70: 0.01873, 75: 0.03027, 80: 0.05337, 85: 0.09450, 90: 0.16233, 100: 1.0
-        },
-        "cso_1980_varones": {
-            0: 0.00418, 10: 0.00073, 20: 0.00179, 30: 0.00173, 40: 0.00302, 50: 0.00671,
-            60: 0.01608, 65: 0.02542, 70: 0.03951, 75: 0.06419, 80: 0.10605, 85: 0.16877, 90: 0.25458, 100: 1.0
-        },
-        "cso_1980_mujeres": {
-            0: 0.00325, 10: 0.00058, 20: 0.00105, 30: 0.00135, 40: 0.00242, 50: 0.00512,
-            60: 0.01085, 65: 0.01695, 70: 0.02784, 75: 0.04685, 80: 0.08215, 85: 0.13840, 90: 0.21850, 100: 1.0
-        },
-        "cso_2001_varones": {
-            0: 0.00185, 10: 0.00038, 20: 0.00075, 30: 0.00095, 40: 0.00148, 50: 0.00325,
-            60: 0.00845, 65: 0.01460, 70: 0.02480, 75: 0.04350, 80: 0.07890, 85: 0.13850, 90: 0.22800, 100: 1.0
-        },
-        "cso_2001_mujeres": {
-            0: 0.00142, 10: 0.00025, 20: 0.00042, 30: 0.00062, 40: 0.00105, 50: 0.00225,
-            60: 0.00580, 65: 0.00980, 70: 0.01750, 75: 0.03180, 80: 0.06020, 85: 0.11150, 90: 0.19200, 100: 1.0
-        },
-        "cso_2017_varones": {
-            0: 0.00125, 10: 0.00028, 20: 0.00058, 30: 0.00072, 40: 0.00108, 50: 0.00238,
-            60: 0.00625, 65: 0.01085, 70: 0.01890, 75: 0.03450, 80: 0.06520, 85: 0.11950, 90: 0.20800, 100: 1.0
-        },
-        "cso_2017_mujeres": {
-            0: 0.00095, 10: 0.00018, 20: 0.00031, 30: 0.00045, 40: 0.00078, 50: 0.00165,
-            60: 0.00425, 65: 0.00735, 70: 0.01320, 75: 0.02480, 80: 0.04890, 85: 0.09450, 90: 0.17400, 100: 1.0
-        },
-        "mi_85_invalidez": {
-            0: 0.05500, 20: 0.02800, 30: 0.03200, 40: 0.04100, 50: 0.05800,
-            60: 0.08200, 65: 0.09800, 70: 0.12500, 80: 0.19500, 90: 0.32000, 100: 1.0
+        "mi_85_mujeres": {
+            "nombre": "MI-85-M Inválidos Mujeres (Makeham Oficial)",
+            "categoria": "Invalidez y Siniestros (SSN / SP)",
+            "fuente": "SSN Argentina (LRT 24.557) / SP Chile D.L. 3.500",
+            "descripcion": "Tabla oficial MI-85-M de mortalidad de inválidos mujeres construida con ecuación exacta de Makeham por tramos (0–70 y 70–110)."
         },
         "chile_ine_total": {
-            0: 0.00620, 10: 0.00016, 20: 0.00055, 30: 0.00078, 40: 0.00145, 50: 0.00350,
-            60: 0.00840, 70: 0.02250, 80: 0.06800, 90: 0.18500, 100: 1.0
+            "nombre": "Chile - Población 2023 (OMS GHO / INE)",
+            "categoria": "Internacional",
+            "fuente": "OMS Global Health Observatory (2023) / INE Chile",
+            "descripcion": "Tabla oficial de mortalidad de Chile graduada de OMS GHO 2023 preservando nqx y e85 oficiales."
         },
         "uruguay_ine_total": {
-            0: 0.00680, 10: 0.00018, 20: 0.00068, 30: 0.00092, 40: 0.00185, 50: 0.00460,
-            60: 0.01120, 70: 0.02750, 80: 0.07800, 90: 0.20500, 100: 1.0
+            "nombre": "Uruguay - Población 2023 (OMS GHO / INE)",
+            "categoria": "Internacional",
+            "fuente": "OMS Global Health Observatory (2023) / INE Uruguay",
+            "descripcion": "Tabla oficial de mortalidad de Uruguay graduada de OMS GHO 2023 preservando nqx y e85 oficiales."
         },
         "espana_ine_total": {
-            0: 0.00260, 10: 0.00011, 20: 0.00032, 30: 0.00045, 40: 0.00095, 50: 0.00245,
-            60: 0.00610, 70: 0.01580, 80: 0.05100, 90: 0.15500, 100: 1.0
+            "nombre": "España - Población INE 2025 (Benchmark)",
+            "categoria": "Internacional",
+            "fuente": "INE España API Tabla 27153 (Año 2025)",
+            "descripcion": "Tabla oficial completa de mortalidad de España 2025 (edades 0–100, alta longevidad)."
         }
     }
 
     tablas_calculadas = {}
-    for key, points in points_catalog.items():
-        tbl = compute_complete_life_table(points, radix=100000.0, max_age=100)
-        meta = catalog_metadata.get(key, {"nombre": key, "categoria": "General", "descripcion": "", "e0": tbl[0]["ex"], "e65": tbl[65]["ex"]})
+    soa_count = 0
+    for key, src in official_tables.items():
+        tbl = compute_life_table_from_exact_qx(src["qx"], radix=100000.0)
+        row_0 = next((r for r in tbl if r["x"] == 0), None)
+        row_65 = next((r for r in tbl if r["x"] == 65), None)
+        base_meta = catalog_metadata.get(key, {"nombre": key, "categoria": "General", "fuente": src.get("reference", ""), "descripcion": ""})
+        meta = dict(base_meta)
+        meta["url"] = src.get("url", "https://mort.soa.org")
+        meta["age_min"] = src["age_min"]
+        meta["omega"] = src["omega"]
+        meta["soa_table_id"] = src.get("soa_table_id")
+        meta["source_type"] = src.get("source_type")
+        meta["e0"] = row_0["ex"] if row_0 else None
+        meta["e65"] = row_65["ex"] if row_65 else None
+        if src.get("source_type") == "SOA":
+            soa_count += 1
         tablas_calculadas[key] = {
             "metadata": meta,
             "tabla": tbl
+        }
+
+    if sync_fuentes is not None:
+        sync_fuentes["soa_tablas"] = {
+            "fuente": "SOA mort.soa.org (XTbML) + MI-85 (SSN/SP) + INE España 2025 + OMS GHO 2023",
+            "modo": "Tablas oficiales verificadas",
+            "ultimo_periodo": f"{len(tablas_calculadas)} tablas ({soa_count} SOA exactas)",
+            "detalle": "IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017, MI-85-H/M Makeham, INE España 2025 y OMS GHO 2023",
+            "url": "https://mort.soa.org"
         }
 
     # Comparativa de Brecha de Género / Sobremortalidad Masculina (INDEC 2022)
@@ -1575,13 +1457,13 @@ def generate_master_dataset():
         "metadata": {
             "titulo": "Monitor Demográfico y Estadístico de la República Argentina",
             "fuentes": [
-                {"institucion": "INDEC", "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, Proyecciones AD N°39 2022-2040, EPH, Tablas de Mortalidad AD N°40)", "url": "https://www.indec.gob.ar"},
-                {"institucion": "DEIS / OMS", "descripcion": "Dirección de Estadísticas e Información de Salud (Anuario Vitales 2025 Serie 5 N° 69, TMI y Causas CIE-10 2025) & OMS/BM (HALE y Esperanza de Vida)", "url": "https://www.argentina.gob.ar/salud/deis"},
+                {"institucion": "INDEC", "descripcion": "Instituto Nacional de Estadística y Censos (Censo 2022, Proyecciones AD N°39-40 2022-2040, EPH, Tablas de Mortalidad AD N°41 / AD N°37 / AD N°33)", "url": "https://www.indec.gob.ar"},
+                {"institucion": "DEIS / OMS", "descripcion": "Dirección de Estadísticas e Información de Salud (Anuario Vitales 2025 Serie 5 N° 69, TMI y Causas CIE-10 2025) & OMS/BM (HALE y Tablas GHO 2023)", "url": "https://www.argentina.gob.ar/salud/deis"},
                 {"institucion": "DINIECE / SPU", "descripcion": "Secretaría de Educación - Ministerio de Capital Humano (Relevamiento Anual 2025, Aprender Primaria 2025 / Secundaria 2024 y SPU 2023-2024)", "url": "https://www.argentina.gob.ar/educacion"},
                 {"institucion": "ANSES / SIPA", "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS, PUAM y Series SIPA vía datos.gob.ar)", "url": "https://www.anses.gob.ar"},
-                {"institucion": "SSN / NAIC / SOA", "descripcion": "Superintendencia de Seguros de la Nación y Normas Actuariales Internacionales (Tablas GAM-71/83/94, UP-94, CSO 1980/2001/2017)", "url": "https://www.argentina.gob.ar/ssn"}
+                {"institucion": "SOA / SSN / NAIC / INE ES", "descripcion": "Society of Actuaries mort.soa.org (19 tablas XTbML exactas: IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017), SSN MI-85-H/M Makeham e INE España 2025", "url": "https://mort.soa.org"}
             ],
-            "version": "3.5.0",
+            "version": "3.6.0",
             "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
             "actualizado": actualizado_mes,
             "ultima_actualizacion_iso": now.isoformat(),
