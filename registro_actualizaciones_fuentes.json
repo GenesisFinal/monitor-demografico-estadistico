@@ -1,5 +1,5 @@
 {
-  "fecha_chequeo": "2026-12-25T22:55:09.289202",
+  "fecha_chequeo": "2026-12-26T18:43:20.716528",
   "fuentes": {
     "DATOS_GOB_AR_API": {
       "status_code": 200,
@@ -33,19 +33,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Fri, 25 Dec 2026 23:04:13 GMT",
+      "last_modified": "Sat, 26 Dec 2026 18:42:54 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 01:39:49 GMT",
+      "last_modified": "Sat, 26 Dec 2026 14:01:20 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Fri, 25 Dec 2026 23:41:24 GMT",
+      "last_modified": "Sat, 26 Dec 2026 12:48:13 GMT",
       "etag": "N/A",
       "ok": true
     },
@@ -57,8 +57,8 @@
     },
     "INE_ESPANA_API": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 01:55:01 GMT",
-      "etag": "\"1798250103:dtagent10351261123132658wey+:dtagent10351261123132658wey+\"",
+      "last_modified": "Sat, 26 Dec 2026 18:42:57 GMT",
+      "etag": "\"1798310579:dtagent10351261123132658wey+:dtagent10351261123132658wey+\"",
       "ok": true
     }
   },
