@@ -44,13 +44,15 @@ FUENTES_ENDPOINTS = {
     "INDEC_EPH": ("https://www.indec.gob.ar/indec/web/Nivel4-Tema-4-31-58", "HEAD"),
     "DEIS_ESTADISTICAS": ("https://www.argentina.gob.ar/salud/deis", "HEAD"),
     "ANSES_BESS": ("https://www.argentina.gob.ar/trabajo/seguridadsocial/bess", "HEAD"),
-    "SSN_CIRCULARES": ("https://www.argentina.gob.ar/ssn", "HEAD")
+    "SSN_CIRCULARES": ("https://www.argentina.gob.ar/ssn", "HEAD"),
+    "SOA_MORT_ORG": ("https://mort.soa.org/Export.aspx?Type=xml&TableIdentity=826", "GET"),
+    "INE_ESPANA_API": ("https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/27153?nult=1", "GET")
 }
 
 def check_sources_for_updates():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Iniciando chequeo y sincronización automática de fuentes...")
-    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MonitorDemograficoBot/3.5"}
+    headers = {"User-Agent": "Mozilla/5.0"}
     
     status_report = {}
     for name, (url, method) in FUENTES_ENDPOINTS.items():
