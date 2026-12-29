@@ -8,6 +8,7 @@ Fuentes Oficiales: INDEC • DEIS • DINIECE / Sec. Educación • EPH • ANSE
 
 import datetime
 import json
+import math
 import os
 import re
 import ssl
@@ -112,6 +113,149 @@ def fetch_who_gho_arg(indicator):
         print(f"  [Aviso API OMS/GHO] No se pudo consultar {indicator}: {exc}")
     return None
 
+def _fetch_ine_spain_live_qx(timeout=15):
+    """Consulta la tabla oficial de mortalidad del INE España (Tabla 27153) en vivo."""
+    url = "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/27153?nult=1"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+        ctx = ssl.create_default_context()
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+            j = json.loads(resp.read().decode("utf-8"))
+        qx = {}
+        yr = None
+        for s in j:
+            nm = s.get("Nombre", "")
+            if "Total Nacional. Total." not in nm or "Riesgo de muerte" not in nm:
+                continue
+            m_age = re.search(r"\. (\d+) (?:años|año|y más años)\.", nm)
+            if not m_age or not s.get("Data"):
+                continue
+            age = int(m_age.group(1))
+            val = float(s["Data"][0]["Valor"])
+            yr = int(s["Data"][0]["Anyo"])
+            qx[age] = min(1.0, max(0.0, val / 1000.0))
+        if yr and len(qx) >= 100:
+            ages = sorted(qx.keys())
+            qx[ages[-1]] = 1.0
+            return yr, {str(a): round(qx[a], 7) for a in ages}
+    except Exception as exc:
+        print(f"  [Aviso API INE España] No se pudo consultar tabla 27153: {exc}")
+    return None, None
+
+def _graduate_who_abridged_to_single_age(nqx, e85_target, max_age=105):
+    """
+    Gradúa los 19 tramos oficiales de OMS GHO (0, 1-4, 5-9, ..., 80-84, 85+)
+    a edades simples 0..max_age preservando exactamente la supervivencia npx de cada tramo
+    y ajustando la cola Gompertz 85..max_age para reproducir e85 oficial.
+    """
+    qx = {0: min(1.0, max(0.0, nqx["AGEGROUP_YEARS00-01"]))}
+
+    p1_4 = max(1e-12, 1.0 - nqx["AGEGROUP_YEARS01-04"])
+    w = [0.68 ** k for k in range(4)]
+    lo, hi = 0.0, 0.99 / max(w)
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        s = 1.0
+        for wk in w:
+            s *= (1.0 - mid * wk)
+        if s > p1_4:
+            lo = mid
+        else:
+            hi = mid
+    a = 0.5 * (lo + hi)
+    for k in range(4):
+        qx[1 + k] = min(0.999999, max(0.0, a * w[k]))
+
+    groups = [(a0, f"AGEGROUP_YEARS{a0:02d}-{a0+4:02d}") for a0 in range(5, 85, 5)]
+    centers = [a0 + 2.0 for a0, _ in groups]
+    log_m = [math.log(max(1e-9, -math.log(max(1e-12, 1.0 - nqx[k])) / 5.0)) for _, k in groups]
+
+    def interp_log_m(x):
+        if x <= centers[0]:
+            slope = (log_m[1] - log_m[0]) / (centers[1] - centers[0])
+            return log_m[0] + slope * (x - centers[0])
+        if x >= centers[-1]:
+            slope = (log_m[-1] - log_m[-2]) / (centers[-1] - centers[-2])
+            return log_m[-1] + slope * (x - centers[-1])
+        for i in range(len(centers) - 1):
+            if centers[i] <= x <= centers[i + 1]:
+                t = (x - centers[i]) / (centers[i + 1] - centers[i])
+                return log_m[i] * (1.0 - t) + log_m[i + 1] * t
+        return log_m[-1]
+
+    for a0, key in groups:
+        p5 = max(1e-12, 1.0 - nqx[key])
+        raw_h = [math.exp(interp_log_m(a0 + k)) for k in range(5)]
+        scale = (-math.log(p5)) / sum(raw_h)
+        for k in range(5):
+            qx[a0 + k] = min(0.999999, max(0.0, 1.0 - math.exp(-raw_h[k] * scale)))
+
+    h84 = -math.log(max(1e-12, 1.0 - qx[84]))
+    def e85_for_b(b):
+        h0 = h84 * math.exp(b)
+        l = 1.0
+        T = 0.0
+        for x in range(85, max_age + 1):
+            q = 1.0 if x == max_age else min(0.999999, max(0.0, 1.0 - math.exp(-h0 * math.exp(b * (x - 85)))))
+            d = l * q
+            T += (l - 0.5 * d)
+            l = max(0.0, l - d)
+        return T
+
+    lo, hi = -0.05, 0.45
+    if e85_for_b(lo) < e85_target:
+        b_opt = lo
+    elif e85_for_b(hi) > e85_target:
+        b_opt = hi
+    else:
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            if e85_for_b(mid) > e85_target:
+                lo = mid
+            else:
+                hi = mid
+        b_opt = 0.5 * (lo + hi)
+
+    h0 = h84 * math.exp(b_opt)
+    for x in range(85, max_age):
+        qx[x] = min(0.999999, max(0.0, 1.0 - math.exp(-h0 * math.exp(b_opt * (x - 85)))))
+    qx[max_age] = 1.0
+    return {str(a): round(qx[a], 7) for a in range(0, max_age + 1)}
+
+def _fetch_who_latest_life_table(iso, sex, min_year=2024):
+    """
+    Consulta el último año disponible en OMS GHO para una tabla de vida.
+    Solo descarga los 19 tramos nqx/ex si el año disponible es >= min_year.
+    """
+    try:
+        probe_url = (
+            "https://ghoapi.azureedge.net/api/LIFE_0000000035"
+            f"?$filter=SpatialDim%20eq%20'{iso}'%20and%20Dim1%20eq%20'{sex}'%20and%20Dim2%20eq%20'AGEGROUP_YEARS00-01'"
+            "&$orderby=TimeDim%20desc&$top=1"
+        )
+        probe = _http_get_json(probe_url, timeout=15).get("value", [])
+        if not probe:
+            return None, None
+        latest_yr = int(probe[0]["TimeDim"])
+        if latest_yr < min_year:
+            return latest_yr, None
+
+        def get_ind(ind):
+            u = (
+                f"https://ghoapi.azureedge.net/api/{ind}"
+                f"?$filter=SpatialDim%20eq%20'{iso}'%20and%20TimeDim%20eq%20{latest_yr}%20and%20Dim1%20eq%20'{sex}'"
+            )
+            vals = _http_get_json(u, timeout=15).get("value", [])
+            return {r["Dim2"]: float(r["NumericValue"]) for r in vals}
+
+        nqx = get_ind("LIFE_0000000030")
+        ex = get_ind("LIFE_0000000035")
+        if len(nqx) == 19 and len(ex) == 19:
+            return latest_yr, _graduate_who_abridged_to_single_age(nqx, ex["AGEGROUP_YEARS85PLUS"], max_age=105)
+    except Exception as exc:
+        print(f"  [Aviso API OMS/GHO] No se pudo verificar tabla {iso}/{sex}: {exc}")
+    return None, None
+
 def compute_life_table_from_exact_qx(qx_by_age, radix=100000.0):
     """
     Construye una tabla de mortalidad exacta edad por edad a partir de qx oficiales
@@ -167,6 +311,34 @@ def get_complete_actuarial_catalog(sync_fuentes=None):
     with open(official_path, "r", encoding="utf-8") as f:
         official_payload = json.load(f)
     official_tables = official_payload["tables"]
+
+    # Sincronización en vivo liviana: INE España (si yr >= snapshot) y OMS GHO (solo si aparece año nuevo)
+    ine_live_ok = False
+    ine_live_yr = official_tables.get("espana_ine_total", {}).get("year", 2025)
+    live_es_yr, live_es_qx = _fetch_ine_spain_live_qx()
+    if live_es_yr and live_es_qx and live_es_yr >= ine_live_yr:
+        official_tables["espana_ine_total"]["qx"] = live_es_qx
+        official_tables["espana_ine_total"]["year"] = live_es_yr
+        ine_live_yr = live_es_yr
+        ine_live_ok = True
+
+    who_live_updated = []
+    who_latest_yr = 2023
+    for wkey, iso, sex in [
+        ("indec_2022_total", "ARG", "SEX_BTSX"),
+        ("indec_2022_mujeres", "ARG", "SEX_FMLE"),
+        ("indec_2022_varones", "ARG", "SEX_MLE"),
+        ("chile_ine_total", "CHL", "SEX_BTSX"),
+        ("uruguay_ine_total", "URY", "SEX_BTSX"),
+    ]:
+        snap_yr = int(official_tables.get(wkey, {}).get("year", 2023))
+        who_yr, who_qx = _fetch_who_latest_life_table(iso, sex, min_year=snap_yr + 1)
+        if who_yr:
+            who_latest_yr = max(who_latest_yr, who_yr)
+        if who_qx and who_yr and who_yr > snap_yr:
+            official_tables[wkey]["qx"] = who_qx
+            official_tables[wkey]["year"] = who_yr
+            who_live_updated.append(f"{wkey}:{who_yr}")
 
     catalog_metadata = {
         "indec_2022_total": {
@@ -338,10 +510,10 @@ def get_complete_actuarial_catalog(sync_fuentes=None):
             "descripcion": "Tabla oficial de mortalidad de Uruguay graduada de OMS GHO 2023 preservando nqx y e85 oficiales."
         },
         "espana_ine_total": {
-            "nombre": "España - Población INE 2025 (Benchmark)",
+            "nombre": f"España - Población INE {ine_live_yr} (Benchmark)",
             "categoria": "Internacional",
-            "fuente": "INE España API Tabla 27153 (Año 2025)",
-            "descripcion": "Tabla oficial completa de mortalidad de España 2025 (edades 0–100, alta longevidad)."
+            "fuente": f"INE España API Tabla 27153 (Año {ine_live_yr})",
+            "descripcion": f"Tabla oficial completa de mortalidad de España {ine_live_yr} (edades 0–100, alta longevidad)."
         }
     }
 
@@ -369,10 +541,10 @@ def get_complete_actuarial_catalog(sync_fuentes=None):
 
     if sync_fuentes is not None:
         sync_fuentes["soa_tablas"] = {
-            "fuente": "SOA mort.soa.org (XTbML) + MI-85 (SSN/SP) + INE España 2025 + OMS GHO 2023",
-            "modo": "Tablas oficiales verificadas",
+            "fuente": f"SOA mort.soa.org (XTbML) + MI-85 (SSN/SP) + INE España {ine_live_yr} + OMS GHO {who_latest_yr}",
+            "modo": "API en vivo + Tablas SOA verificadas" if (ine_live_ok or who_live_updated) else "Tablas oficiales verificadas",
             "ultimo_periodo": f"{len(tablas_calculadas)} tablas ({soa_count} SOA exactas)",
-            "detalle": "IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017, MI-85-H/M Makeham, INE España 2025 y OMS GHO 2023",
+            "detalle": f"IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017, MI-85-H/M Makeham, INE España {ine_live_yr} y OMS GHO {who_latest_yr}",
             "url": "https://mort.soa.org"
         }
 
@@ -1463,7 +1635,7 @@ def generate_master_dataset():
                 {"institucion": "ANSES / SIPA", "descripcion": "Administración Nacional de la Seguridad Social y Sistema Integrado Previsional Argentino (BESS, PUAM y Series SIPA vía datos.gob.ar)", "url": "https://www.anses.gob.ar"},
                 {"institucion": "SOA / SSN / NAIC / INE ES", "descripcion": "Society of Actuaries mort.soa.org (19 tablas XTbML exactas: IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017), SSN MI-85-H/M Makeham e INE España 2025", "url": "https://mort.soa.org"}
             ],
-            "version": "3.6.0",
+            "version": "3.6.1",
             "estilo": "La Segunda • Sora & JetBrains Mono (Claro / Oscuro)",
             "actualizado": actualizado_mes,
             "ultima_actualizacion_iso": now.isoformat(),
