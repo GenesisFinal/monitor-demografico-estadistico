@@ -1,5 +1,5 @@
 {
-  "fecha_chequeo": "2026-12-26T18:43:20.716528",
+  "fecha_chequeo": "2026-12-28T23:45:41.534274",
   "fuentes": {
     "DATOS_GOB_AR_API": {
       "status_code": 200,
@@ -9,7 +9,7 @@
     },
     "WORLD_BANK_API": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 01:54:20 GMT",
+      "last_modified": "Tue, 29 Dec 2026 02:43:21 GMT",
       "etag": "N/A",
       "ok": true
     },
@@ -33,19 +33,19 @@
     },
     "DEIS_ESTADISTICAS": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 18:42:54 GMT",
+      "last_modified": "Mon, 28 Dec 2026 20:33:19 GMT",
       "etag": "N/A",
       "ok": true
     },
     "ANSES_BESS": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 14:01:20 GMT",
+      "last_modified": "Tue, 29 Dec 2026 00:18:47 GMT",
       "etag": "N/A",
       "ok": true
     },
     "SSN_CIRCULARES": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 12:48:13 GMT",
+      "last_modified": "Mon, 28 Dec 2026 21:29:45 GMT",
       "etag": "N/A",
       "ok": true
     },
@@ -57,15 +57,15 @@
     },
     "INE_ESPANA_API": {
       "status_code": 200,
-      "last_modified": "Sat, 26 Dec 2026 18:42:57 GMT",
-      "etag": "\"1798310579:dtagent10351261123132658wey+:dtagent10351261123132658wey+\"",
+      "last_modified": "Tue, 29 Dec 2026 02:43:26 GMT",
+      "etag": "\"1798512208:dtagent10351261123132658wey+:dtagent10351261123132658wey+\"",
       "ok": true
     }
   },
   "sincronizacion_datos": {
     "soa_tablas": {
       "fuente": "SOA mort.soa.org (XTbML) + MI-85 (SSN/SP) + INE España 2025 + OMS GHO 2023",
-      "modo": "Tablas oficiales verificadas",
+      "modo": "API en vivo + Tablas SOA verificadas",
       "ultimo_periodo": "29 tablas (19 SOA exactas)",
       "detalle": "IAM-71/2012, GAM-71/83/94, UP-94, CSO 1980/2001/2017, MI-85-H/M Makeham, INE España 2025 y OMS GHO 2023",
       "url": "https://mort.soa.org"
